@@ -319,6 +319,7 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
     String? finishReason;
     String? responseModel;
     var usage = const <String, Object?>{};
+    final parser = schema == null ? null : PartialJsonParser();
     Object? previousSnapshot;
 
     await for (final data in _serverSentData(
@@ -366,8 +367,8 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
 
       var patches = const <StructuredPatch>[];
       T? partialValue;
-      if (schema != null) {
-        final snapshot = parsePartialJson(content.toString());
+      if (parser != null) {
+        final snapshot = parser.add(text);
         if (snapshot != null) {
           patches = diffStructuredValues(
             previousSnapshot ?? _emptySnapshotFor(snapshot),

@@ -81,11 +81,16 @@ passed to `GenerationRequest.decode`. Parse or validation failures throw
 the end of the body.
 
 - Each content delta yields a chunk with `delta`.
-- With a response schema, the accumulated text is parsed as partial JSON
+- With a response schema, a per-stream parser consumes each new delta
   (open strings and containers are closed; trailing keys, commas, and partial
   literals are dropped). Changes since the last snapshot become
   `structuredPatches` via `diffStructuredValues`, and `partialValue` is set
-  when the snapshot decodes.
+  when the snapshot decodes. An unfinished key or pending value keeps
+  earlier fields visible regardless of length. Snapshot maps and lists
+  are read-only and may share closed subtrees across chunks. Decoders
+  that mutate collections should copy them first. Invalid syntax can stop
+  previews for that stream. Final validation always uses the full original
+  response, never the preview.
 - The terminal chunk has `isDone`, the decoded `value`, and an
   `OpenAiCompletion` as `rawValue`.
 - An `error` event throws `SeiseiException` with `providerUnavailable`.

@@ -572,6 +572,38 @@ void main() {
       });
     });
 
+    test('keeps previews during a long pause before a field value', () async {
+      server.enqueue(
+        SseReply([
+          chunkBody(content: '{"title":"Hi","tags":'),
+          chunkBody(content: ' ' * 128),
+          chunkBody(content: '["ok"]}'),
+          '[DONE]',
+        ]),
+      );
+      final chunks = await provider.stream(_draftRequest()).toList();
+      expect(chunks[1].partialValue, {'title': 'Hi'});
+      expect(chunks[1].structuredPatches, isEmpty);
+      expect(chunks.last.value, {
+        'title': 'Hi',
+        'tags': ['ok'],
+      });
+    });
+
+    test('never promotes a repaired preview to a terminal value', () async {
+      server.enqueue(SseReply([chunkBody(content: '{"title":"Hi'), '[DONE]']));
+      await expectLater(
+        provider.stream(_draftRequest()).toList(),
+        throwsA(
+          isA<SeiseiException>().having(
+            (error) => error.code,
+            'code',
+            SeiseiErrorCode.decodeFailed,
+          ),
+        ),
+      );
+    });
+
     test('should assemble streamed tool calls', () async {
       server.enqueue(
         SseReply([
