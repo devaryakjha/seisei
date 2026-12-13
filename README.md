@@ -9,6 +9,11 @@ parsing, schema checks, test fakes, and platform glue each time.
 The core packages stay provider-neutral. Apple Foundation Models, App Intents,
 Flutter runtime bridges, and renderer adapters live in optional packages.
 
+To try structured output without a model, run the
+[offline example](examples/basic_cli/README.md). It asks for a summary,
+checks that the reply has a `text` field of type `String` and decodes it
+into a Dart object.
+
 ## Why
 
 Flutter apps should be able to treat model output as app data, not loose text.
