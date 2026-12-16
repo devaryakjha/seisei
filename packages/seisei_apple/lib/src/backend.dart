@@ -97,3 +97,32 @@ final class AppleFoundationModelsAvailability {
   /// Optional diagnostic reason.
   final String? reason;
 }
+
+/// A failure the native bridge reported, with the code the plugin derived
+/// from the FoundationModels error.
+///
+/// Backends that talk to the native plugin, such as the method-channel
+/// backend in `seisei_apple_flutter`, throw this so that
+/// [AppleFoundationModelsProvider] can map the failure onto a
+/// `SeiseiException` without depending on Flutter.
+final class AppleFoundationModelsBackendException implements Exception {
+  /// Creates a backend exception with the native [code] and [message].
+  const AppleFoundationModelsBackendException({
+    required this.code,
+    this.message,
+    this.details,
+  });
+
+  /// Error code from the native plugin, for example `rate_limited`.
+  final String code;
+
+  /// Human-readable message from the native plugin.
+  final String? message;
+
+  /// Extra native diagnostics, if any.
+  final Object? details;
+
+  @override
+  String toString() =>
+      'AppleFoundationModelsBackendException($code, ${message ?? ''})';
+}

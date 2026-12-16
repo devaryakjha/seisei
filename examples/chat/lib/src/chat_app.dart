@@ -5,6 +5,7 @@ import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/chat_controller.dart';
 import 'package:seisei_chat/src/task_card.dart';
 import 'package:seisei_intents/seisei_intents.dart';
+import 'package:seisei_intents_flutter/seisei_intents_flutter.dart';
 import 'package:tagflow/tagflow.dart';
 
 /// Root widget of the Seisei chat example.

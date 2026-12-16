@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:seisei_intents/src/action.dart';
-import 'package:seisei_intents/src/bridge.dart';
+import 'package:seisei_intents/seisei_intents.dart';
 
 /// Flutter method-channel runtime for Seisei app actions.
 final class SeiseiFlutterIntentsRuntime implements AppActionBridge {

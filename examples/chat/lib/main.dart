@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_apple/seisei_apple.dart';
+import 'package:seisei_apple_flutter/seisei_apple_flutter.dart';
 import 'package:seisei_chat/src/chat_app.dart';
 import 'package:seisei_chat/src/demo_provider.dart';
 import 'package:seisei_openai/seisei_openai.dart';

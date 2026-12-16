@@ -8,7 +8,9 @@ workspace:
   - packages/seisei
   - packages/seisei_test
   - packages/seisei_apple
+  - packages/seisei_apple_flutter
   - packages/seisei_intents
+  - packages/seisei_intents_flutter
   - packages/seisei_flutter
   - packages/seisei_openai
   - packages/seisei_generator

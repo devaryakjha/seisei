@@ -8,18 +8,18 @@ import PackageDescription
 // FoundationModels, so `swift test` can check it on any platform. The plugin
 // target compiles to nothing outside a Flutter build.
 let package = Package(
-    name: "seisei_apple",
+    name: "seisei_apple_flutter",
     platforms: [
         .iOS("13.0"),
         .macOS("10.15"),
     ],
     products: [
-        .library(name: "seisei-apple", targets: ["seisei_apple"])
+        .library(name: "seisei-apple-flutter", targets: ["seisei_apple_flutter"])
     ],
     dependencies: [],
     targets: [
         .target(
-            name: "seisei_apple",
+            name: "seisei_apple_flutter",
             dependencies: ["SeiseiAppleCore"]
         ),
         .target(name: "SeiseiAppleCore"),
