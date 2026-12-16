@@ -29,7 +29,7 @@ enum Effect {
 ///
 /// ```dart
 /// final addTile = Tool<AddTile, TileRef>(
-///   name: 'board.add_tile',
+///   name: 'board_add_tile',
 ///   description: 'Adds a tile to the current board.',
 ///   input: AddTile.schema,
 ///   decode: AddTile.fromJson,

@@ -14,6 +14,7 @@ workspace:
   - packages/seisei_intents
   - packages/seisei_intents_flutter
   - packages/seisei_tagflow
+  - packages/seisei_kata
   - packages/seisei_openai
   - packages/seisei_anthropic
   - packages/seisei_generator
@@ -28,10 +29,15 @@ dev_dependencies:
   very_good_analysis: ^10.2.0
 
 # During the rebuild the Canvas stack depends on itself through git: kiso
-# from `main`, tagflow from `rebuild`. tagflow and tagflow_flutter ask for
+# from `main`, tagflow and kata from `rebuild`. tagflow and tagflow_flutter ask for
 # hosted kiso and tagflow, so these overrides keep one source of each.
 # Switch back to version numbers in one pass at a release milestone.
 dependency_overrides:
+  kata:
+    git:
+      url: https://github.com/karyalabs/kata.git
+      path: packages/kata
+      ref: rebuild
   kiso:
     git:
       url: https://github.com/karyalabs/kiso.git

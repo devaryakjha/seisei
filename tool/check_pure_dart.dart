@@ -12,6 +12,7 @@ const _pureDartPackages = [
   'seisei_intents',
   'seisei_generator',
   'seisei_tagflow',
+  'seisei_kata',
 ];
 
 /// Fails if a pure-Dart package lists `flutter` (or another Flutter SDK
