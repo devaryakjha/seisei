@@ -6,9 +6,12 @@ The standard validation command is:
 dart tool/validate.dart
 ```
 
-The command must run with a Flutter SDK on `PATH` because `seisei_apple` is a
-Flutter plugin package. The script still uses `dart` for pure Dart packages and
-uses `flutter test` only for `packages/seisei_apple`.
+The command must run with a Flutter SDK on `PATH` because the `*_flutter`
+packages and the chat example are Flutter packages. The script uses
+`dart test` for pure Dart packages and `flutter test` for the rest.
+`tool/check_pure_dart.dart` runs first and fails if `seisei`, `seisei_test`,
+`seisei_openai`, `seisei_apple`, `seisei_intents` or `seisei_generator`
+lists Flutter in its dependencies.
 
 It runs:
 
@@ -16,7 +19,8 @@ It runs:
 - formatting check
 - static analysis
 - Dart package tests
-- Flutter plugin tests for `seisei_apple`
+- Flutter plugin tests for `seisei_apple_flutter` and
+  `seisei_intents_flutter`
 - `seisei_intents` app-action bridge and Apple App Intent source generation
   tests, including string enum and manifest-driven Swift file generation
 - `swift test` for `packages/seisei_apple_intents` on macOS
@@ -113,13 +117,13 @@ with the iOS extension-safe engine artifact available.
 
 That script first uses `xcrun swiftc` with the iPhoneSimulator SDK, Flutter's
 `ios/extension_safe/Flutter.xcframework`, and Swift `-application-extension`
-mode. It emits the `seisei_intents` iOS Swift module from package
+mode. It emits the `seisei_intents_flutter` iOS Swift module from package
 source, then typechecks an `AppIntentsExtension` source file that imports the
 module and constructs `SeiseiFlutterIntentsEngineHost`.
 
 It then uses XcodeGen and `xcodebuild` to generate a temporary iOS host app
 with an embedded App Intents extension target. The extension target compiles the
-real `seisei_intents` iOS Swift source in application-extension mode,
+real `seisei_intents_flutter` iOS Swift source in application-extension mode,
 links Flutter's extension-safe iOS engine, packages
 `SeiseiSmokeHost.app/PlugIns/SeiseiSmokeExtension.appex`, and verifies that
 Xcode extracted `Metadata.appintents`.
@@ -153,7 +157,9 @@ packages/seisei_test
 packages/seisei_generator
 packages/seisei_flutter
 packages/seisei_apple
+packages/seisei_apple_flutter
 packages/seisei_intents
+packages/seisei_intents_flutter
 packages/discontinued/seisei_schema
 packages/discontinued/seisei_router
 packages/discontinued/seisei_flutter_intents

@@ -39,7 +39,7 @@ class Draft {
 
   factory Draft.fromJson(Map<String, Object?> json) => _$DraftFromJson(json);
 
-  static const ObjectSchema schema = _$DraftSchema;
+  static final ObjectSchema schema = _$DraftSchema;
 
   /// Headline shown above the article.
   final String title;
@@ -77,37 +77,28 @@ class ImageMessage extends Message {
 `Draft.schema` is equivalent to this hand-written schema:
 
 ```dart
-const schema = ObjectSchema(
+final schema = ObjectSchema(
   name: 'Draft',
   description: 'A short article drafted by the model.',
-  fields: {
-    'title': ObjectField.string(
-      description: 'Headline shown above the article.',
-    ),
-    'status': ObjectField.string(enumValues: ['draft', 'published']),
-    'messages': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      isArray: true,
-      variants: {
+  required: {
+    'title': StringSchema(description: 'Headline shown above the article.'),
+    'status': StringSchema(oneOf: ['draft', 'published']),
+    'messages': ListSchema(
+      TaggedSchema('kind', {
         'note': ObjectSchema(
           name: 'NoteMessage',
-          fields: {'text': ObjectField.string()},
+          required: {'text': StringSchema()},
         ),
         'image': ObjectSchema(
           name: 'ImageMessage',
-          fields: {
-            'url': ObjectField.string(),
-            'width': ObjectField.integer(isRequired: false),
-          },
+          required: {'url': StringSchema()},
+          optional: {'width': IntegerSchema().nullable()},
         ),
-      },
+      }),
     ),
-    'tags': ObjectField.string(
-      isRequired: false,
-      isArray: true,
-      minItems: 1,
-      maxItems: 3,
-    ),
+  },
+  optional: {
+    'tags': ListSchema(StringSchema(), minItems: 1, maxItems: 3).nullable(),
   },
 );
 ```
@@ -118,7 +109,7 @@ decoder:
 ```dart
 final request = GenerationRequest<Draft>(
   prompt: 'Draft launch notes.',
-  decode: (raw) => Draft.schema.decode(raw, Draft.fromJson),
+  decode: (raw) => Draft.schema.decodeOutput(raw, Draft.fromJson),
 );
 ```
 
@@ -127,7 +118,8 @@ final request = GenerationRequest<Draft>(
 For each class annotated with `@GenerateSchema()`, the `.g.dart` part
 declares two private members:
 
-- `_$<Class>Schema`: a const `ObjectSchema`
+- `_$<Class>Schema`: a kiso `ObjectSchema`, as a `final` (kiso's unions
+  and `nullable()` are not const)
 - `_$<Class>FromJson`: builds the class from a map that already passed
   validation
 
@@ -140,25 +132,28 @@ lowercase first letter.
 
 Fields come from the unnamed constructor's parameters:
 
-| Dart type | Schema field |
+| Dart type | Schema |
 | --- | --- |
-| `String` | `ObjectField.string()` |
-| `int` | `ObjectField.integer()` |
-| `double`, `num` | `ObjectField.number()` |
-| `bool` | `ObjectField.boolean()` |
-| enum | `ObjectField.string(enumValues: [...])` from the value names |
-| `@GenerateSchema` class | `ObjectField.object(schema: ...)` |
-| `@GenerateSchema` sealed class | `ObjectField.discriminatedUnion(...)` |
-| `List<T>` of any of the above | the same field with `isArray: true` |
+| `String` | `StringSchema()` |
+| `int` | `IntegerSchema()` |
+| `double`, `num` | `NumberSchema()` |
+| `bool` | `BooleanSchema()` |
+| enum | `StringSchema(oneOf: [...])` from the value names |
+| `@GenerateSchema` class | that class's schema |
+| `@GenerateSchema` sealed class | `TaggedSchema(key, variants)` |
+| `List<T>` of any of the above | `ListSchema(...)` of the same |
 
-Nullable parameters and parameters with a default value become optional
-fields; an absent optional field decodes to `null` or to the default.
+Parameters with a default value become optional fields, and nullable
+parameters become optional fields that also accept `null` (`.nullable()`).
+An absent or `null` optional field decodes to `null` or to the default.
 
 Descriptions come from `@SchemaField(description: ...)` or, without one, from
 the field's doc comment. Class descriptions come from
 `@GenerateSchema(description: ...)` or the class doc comment.
 `@SchemaField` also sets the JSON key (`name`) and the `minimum`, `maximum`,
-`pattern`, `minItems` and `maxItems` constraints.
+`pattern`, `minItems` and `maxItems` constraints. A field description on a
+field whose type is another `@GenerateSchema` class is dropped; that class's
+own description is used.
 
 ## Classes in other libraries
 
@@ -167,11 +162,11 @@ When a field's type is declared in another library, the generated code uses
 that class's public members instead, so expose them:
 
 ```dart
-static const ObjectSchema schema = _$AuthorSchema;
+static final ObjectSchema schema = _$AuthorSchema;
 factory Author.fromJson(Map<String, Object?> json) => _$AuthorFromJson(json);
 ```
 
-For a sealed class, expose `static const Map<String, ObjectSchema> variants =
+For a sealed class, expose `static final Map<String, ObjectSchema> variants =
 _$MessageVariants;` and a `fromJson` factory. Import such libraries without a
 prefix.
 

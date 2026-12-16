@@ -6,7 +6,7 @@ part of 'draft.dart';
 // SchemaGenerator
 // **************************************************************************
 
-const _$MessageVariants = <String, ObjectSchema>{
+final _$MessageVariants = <String, ObjectSchema>{
   'note': _$NoteMessageSchema,
   'image': _$ImageMessageSchema,
 };
@@ -14,22 +14,23 @@ const _$MessageVariants = <String, ObjectSchema>{
 Message _$MessageFromJson(Map<String, Object?> json) => switch (json['kind']) {
   'note' => _$NoteMessageFromJson(json),
   'image' => _$ImageMessageFromJson(json),
-  final value => throw DecodeException(
+  final value => throw SeiseiException(
+    SeiseiErrorCode.decodeFailed,
     'Unknown Message discriminator: $value.',
     source: json,
   ),
 };
 
-const _$AuthorSchema = ObjectSchema(
+final _$AuthorSchema = ObjectSchema(
   name: 'Author',
   description: 'A person credited on a draft.',
-  fields: {
-    'name': ObjectField.string(
-      description: 'Display name, capitalized.',
+  required: {
+    'name': StringSchema(
       pattern: '^[A-Z][a-z]+\$',
+      description: 'Display name, capitalized.',
     ),
-    'email': ObjectField.string(isRequired: false),
   },
+  optional: {'email': StringSchema().nullable()},
 );
 
 Author _$AuthorFromJson(Map<String, Object?> json) => Author(
@@ -40,22 +41,20 @@ Author _$AuthorFromJson(Map<String, Object?> json) => Author(
   },
 );
 
-const _$NoteMessageSchema = ObjectSchema(
+final _$NoteMessageSchema = ObjectSchema(
   name: 'NoteMessage',
   description: 'A plain text note.',
-  fields: {'text': ObjectField.string()},
+  required: {'text': StringSchema()},
 );
 
 NoteMessage _$NoteMessageFromJson(Map<String, Object?> json) =>
     NoteMessage(text: json['text']! as String);
 
-const _$ImageMessageSchema = ObjectSchema(
+final _$ImageMessageSchema = ObjectSchema(
   name: 'ImageMessage',
   description: 'A link to an image.',
-  fields: {
-    'url': ObjectField.string(),
-    'width': ObjectField.integer(isRequired: false),
-  },
+  required: {'url': StringSchema()},
+  optional: {'width': IntegerSchema().nullable()},
 );
 
 ImageMessage _$ImageMessageFromJson(Map<String, Object?> json) => ImageMessage(
@@ -66,44 +65,27 @@ ImageMessage _$ImageMessageFromJson(Map<String, Object?> json) => ImageMessage(
   },
 );
 
-const _$DraftSchema = ObjectSchema(
+final _$DraftSchema = ObjectSchema(
   name: 'Draft',
   description:
       'A short article drafted by the model.\n\nKeep it under three paragraphs.',
-  fields: {
-    'title': ObjectField.string(
-      description: 'Headline shown above the article.',
-    ),
-    'author': ObjectField.object(schema: _$AuthorSchema),
-    'status': ObjectField.string(enumValues: ['draft', 'published']),
-    'count': ObjectField.integer(minimum: 0, maximum: 10),
-    'score': ObjectField.number(
-      description: 'Model confidence from 0 to 1.',
+  required: {
+    'title': StringSchema(description: 'Headline shown above the article.'),
+    'author': _$AuthorSchema,
+    'status': StringSchema(oneOf: ['draft', 'published']),
+    'count': IntegerSchema(minimum: 0, maximum: 10),
+    'score': NumberSchema(
       maximum: 1.0,
+      description: 'Model confidence from 0 to 1.',
     ),
-    'is_published': ObjectField.boolean(),
-    'messages': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      variants: _$MessageVariants,
-      isArray: true,
-    ),
-    'tags': ObjectField.string(
-      isRequired: false,
-      isArray: true,
-      minItems: 1,
-      maxItems: 3,
-    ),
-    'reviewers': ObjectField.object(
-      schema: _$AuthorSchema,
-      isRequired: false,
-      isArray: true,
-    ),
-    'summary': ObjectField.string(isRequired: false),
-    'pinned': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      variants: _$MessageVariants,
-      isRequired: false,
-    ),
+    'is_published': BooleanSchema(),
+    'messages': ListSchema(TaggedSchema('kind', _$MessageVariants)),
+  },
+  optional: {
+    'tags': ListSchema(StringSchema(), minItems: 1, maxItems: 3).nullable(),
+    'reviewers': ListSchema(_$AuthorSchema),
+    'summary': StringSchema().nullable(),
+    'pinned': TaggedSchema('kind', _$MessageVariants).nullable(),
   },
 );
 

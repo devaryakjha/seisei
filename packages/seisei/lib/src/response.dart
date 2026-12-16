@@ -1,4 +1,4 @@
-import 'package:seisei/src/structured_patch.dart';
+import 'package:kiso/kiso.dart';
 import 'package:seisei/src/tool.dart';
 
 /// Why the model stopped generating.
@@ -80,7 +80,7 @@ final class GenerationResponse<T> {
     if (!hasValue) {
       throw StateError(
         'The model called tools instead of replying. Read toolCalls, send '
-        'the results back, or use SeiseiClient.runTools.',
+        'the results back, or use SeiseiClient.run.',
       );
     }
     return _value as T;
@@ -113,7 +113,7 @@ final class GenerationChunk<T> {
     required this.providerId,
     this.value,
     this.partialValue,
-    this.structuredPatches = const [],
+    this.outputOps = const [],
     this.delta,
     this.toolCalls = const [],
     this.finishReason,
@@ -135,8 +135,9 @@ final class GenerationChunk<T> {
   /// Terminal values continue to use [value] with [isDone] set to true.
   final T? partialValue;
 
-  /// Structured path-level updates for this chunk.
-  final List<StructuredPatch> structuredPatches;
+  /// Changes to the structured output since the previous chunk, as value
+  /// patch ops with JSON Pointer paths, in apply order.
+  final List<ValueOp> outputOps;
 
   /// Incremental textual delta.
   final String? delta;

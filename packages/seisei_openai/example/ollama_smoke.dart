@@ -12,10 +12,10 @@ import 'package:seisei_openai/seisei_openai.dart';
 
 const _citySchema = ObjectSchema(
   name: 'City',
-  fields: {
-    'name': ObjectField.string(),
-    'country': ObjectField.string(),
-    'population': ObjectField.integer(minimum: 0),
+  required: {
+    'name': StringSchema(),
+    'country': StringSchema(),
+    'population': IntegerSchema(minimum: 0),
   },
 );
 
@@ -52,8 +52,8 @@ Future<void> main() async {
     await for (final chunk in client.stream(structured)) {
       if (chunk.isDone) {
         stdout.writeln('streamed: ${chunk.value}');
-      } else if (chunk.structuredPatches.isNotEmpty) {
-        stdout.writeln('patches: ${chunk.structuredPatches}');
+      } else if (chunk.outputOps.isNotEmpty) {
+        stdout.writeln('ops: ${chunk.outputOps}');
       }
     }
   } on SeiseiException catch (error) {

@@ -9,9 +9,9 @@ import 'package:seisei_openai/seisei_openai.dart';
 
 const _citySchema = ObjectSchema(
   name: 'City',
-  fields: {
-    'name': ObjectField.string(),
-    'population': ObjectField.integer(minimum: 0),
+  required: {
+    'name': StringSchema(),
+    'population': IntegerSchema(minimum: 0),
   },
 );
 

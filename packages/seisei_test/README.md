@@ -10,8 +10,9 @@ calls.
 
 `ScriptedProvider` answers each request with the next scripted reply (a
 value, tool calls, an error or a reply that never arrives) and records every
-request, for multi-step flows such as `SeiseiClient.runTools` and router
-fallback. `testProviderErrorConformance` registers the timeout and
+request, for multi-step flows such as `SeiseiClient.run` and router
+fallback. `ReplayProvider` and `replayRun` replay a saved `RunLog`, answering
+approvals as the log did, so a recorded agent flow is a plain unit test. `testProviderErrorConformance` registers the timeout and
 cancellation tests every provider should pass, and `throwsSeiseiError`
 matches a `SeiseiException` by code.
 

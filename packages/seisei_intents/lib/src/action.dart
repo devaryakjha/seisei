@@ -21,12 +21,21 @@ extension _AppActionExposureWire on AppActionExposure {
     };
   }
 
+  /// Decodes [value]. A missing value means the documented default,
+  /// [AppActionExposure.toolAndPlatform]; an unknown one throws a
+  /// [DecodeException] rather than widening the exposure.
   static AppActionExposure fromWireName(Object? value) {
     return switch (value) {
+      null => AppActionExposure.toolAndPlatform,
       'toolOnly' => AppActionExposure.toolOnly,
       'platformOnly' => AppActionExposure.platformOnly,
       'toolAndPlatform' => AppActionExposure.toolAndPlatform,
-      _ => AppActionExposure.toolAndPlatform,
+      _ => throw DecodeException(
+        'Unknown app action exposure "$value". Expected toolOnly, '
+        'platformOnly, or toolAndPlatform.',
+        path: '/exposure',
+        source: value,
+      ),
     };
   }
 }
@@ -40,6 +49,7 @@ final class AppActionDefinition {
     required this.description,
     this.parameters = const {},
     this.exposure = AppActionExposure.toolAndPlatform,
+    this.effect = Effect.write,
     this.metadata = const {},
   });
 
@@ -49,6 +59,7 @@ final class AppActionDefinition {
     String? id,
     String? title,
     AppActionExposure exposure = AppActionExposure.toolOnly,
+    Effect effect = Effect.write,
     Map<String, Object?> metadata = const {},
   }) {
     return AppActionDefinition(
@@ -57,11 +68,17 @@ final class AppActionDefinition {
       description: tool.description,
       parameters: tool.parameters,
       exposure: exposure,
+      effect: effect,
       metadata: metadata,
     );
   }
 
   /// Creates an app action definition from JSON-compatible data.
+  ///
+  /// A missing `exposure` defaults to [AppActionExposure.toolAndPlatform],
+  /// and a missing `effect` to [Effect.write], the safe default for an
+  /// action the model may call. Throws a [DecodeException] for an unknown
+  /// `exposure` or `effect`.
   factory AppActionDefinition.fromJson(Map<String, Object?> json) {
     return AppActionDefinition(
       id: json['id']! as String,
@@ -70,6 +87,7 @@ final class AppActionDefinition {
       parameters: (json['parameters'] as Map? ?? const {})
           .cast<String, Object?>(),
       exposure: _AppActionExposureWire.fromWireName(json['exposure']),
+      effect: _effectFromWire(json['effect']),
       metadata: (json['metadata'] as Map? ?? const {}).cast<String, Object?>(),
     );
   }
@@ -88,6 +106,10 @@ final class AppActionDefinition {
 
   /// Action exposure policy.
   final AppActionExposure exposure;
+
+  /// What running the action does, which decides whether a run asks for
+  /// approval before the model may call it.
+  final Effect effect;
 
   /// Host-platform metadata such as symbols, phrases, or grouping hints.
   final Map<String, Object?> metadata;
@@ -109,9 +131,22 @@ final class AppActionDefinition {
       'description': description,
       'parameters': parameters,
       'exposure': exposure.wireName,
+      'effect': effect.name,
       'metadata': metadata,
     };
   }
+}
+
+Effect _effectFromWire(Object? value) {
+  if (value == null) return Effect.write;
+  for (final effect in Effect.values) {
+    if (effect.name == value) return effect;
+  }
+  throw DecodeException(
+    'Unknown app action effect "$value". Expected read, write, or external.',
+    path: '/effect',
+    source: value,
+  );
 }
 
 /// Invocation of a host-app action.
@@ -227,15 +262,17 @@ extension _AppEntityQueryModeWire on AppEntityQueryMode {
     };
   }
 
+  /// Decodes [value]. A missing or unknown mode throws a [DecodeException].
   static AppEntityQueryMode fromWireName(Object? value) {
     return switch (value) {
       'identifiers' => AppEntityQueryMode.identifiers,
       'suggested' => AppEntityQueryMode.suggested,
       'search' => AppEntityQueryMode.search,
-      _ => throw ArgumentError.value(
-        value,
-        'mode',
-        'Expected identifiers, suggested, or search.',
+      _ => throw DecodeException(
+        'Unknown app entity query mode "$value". Expected identifiers, '
+        'suggested, or search.',
+        path: '/mode',
+        source: value,
       ),
     };
   }
@@ -253,6 +290,8 @@ final class AppEntityQueryInvocation {
   });
 
   /// Creates an entity query invocation from JSON-compatible data.
+  ///
+  /// Throws a [DecodeException] for a missing or unknown `mode`.
   factory AppEntityQueryInvocation.fromJson(Map<String, Object?> json) {
     return AppEntityQueryInvocation(
       entityTypeId: (json['entityTypeId'] ?? json['entityTypeID'])! as String,

@@ -111,7 +111,10 @@ class Empty {
           },
           outputs: {
             'seisei_generator|lib/model.g.dart': decodedMatches(
-              allOf(contains('fields: {}'), contains(r'Empty _$EmptyFromJson')),
+              allOf(
+                contains("ObjectSchema(name: 'Empty')"),
+                contains(r'Empty _$EmptyFromJson'),
+              ),
             ),
           },
         );

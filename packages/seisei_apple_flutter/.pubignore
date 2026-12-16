@@ -1,0 +1,4 @@
+build/
+.dart_tool/
+darwin/seisei_apple_flutter/.build/
+darwin/seisei_apple_flutter/.swiftpm/

@@ -12,6 +12,7 @@ Future<void> main(List<String> args) async {
   final root = Directory.current.path;
 
   final checks = <_Check>[
+    _Check(root, ['dart', 'run', 'tool/check_pure_dart.dart']),
     _Check(root, ['flutter', 'pub', 'get']),
     _Check(root, ['dart', 'format', '--set-exit-if-changed', '.']),
     _Check(root, ['dart', 'analyze', '--fatal-infos']),
@@ -19,10 +20,14 @@ Future<void> main(List<String> args) async {
     _Check('$root/packages/seisei', ['dart', 'test']),
     _Check('$root/packages/seisei_test', ['dart', 'test']),
     _Check('$root/packages/seisei_openai', ['dart', 'test']),
+    _Check('$root/packages/seisei_anthropic', ['dart', 'test']),
     _Check('$root/packages/seisei_generator', ['dart', 'test']),
     _Check('$root/packages/seisei_flutter', ['flutter', 'test']),
-    _Check('$root/packages/seisei_apple', ['flutter', 'test']),
-    _Check('$root/packages/seisei_intents', ['flutter', 'test']),
+    _Check('$root/packages/seisei_apple', ['dart', 'test']),
+    _Check('$root/packages/seisei_apple_flutter', ['flutter', 'test']),
+    _Check('$root/packages/seisei_android', ['dart', 'test']),
+    _Check('$root/packages/seisei_intents', ['dart', 'test']),
+    _Check('$root/packages/seisei_intents_flutter', ['flutter', 'test']),
     _Check('$root/examples/chat', ['flutter', 'test']),
   ];
 
@@ -31,10 +36,13 @@ Future<void> main(List<String> args) async {
       _Check('$root/packages/seisei_apple_intents', ['swift', 'build']),
       _Check('$root/packages/seisei_apple_intents', ['swift', 'test']),
       // The plugin's bridge logic, without Flutter or FoundationModels.
-      _Check('$root/packages/seisei_apple/darwin/seisei_apple', [
-        'swift',
-        'test',
-      ]),
+      _Check(
+        '$root/packages/seisei_apple_flutter/darwin/seisei_apple_flutter',
+        [
+          'swift',
+          'test',
+        ],
+      ),
     ]);
   } else if (requireSwift) {
     stderr.writeln(
@@ -44,7 +52,8 @@ Future<void> main(List<String> args) async {
     exit(1);
   } else {
     stdout.writeln(
-      'Skipping the SeiseiAppleIntents and seisei_apple Swift tests on '
+      'Skipping the SeiseiAppleIntents and seisei_apple_flutter Swift tests '
+      'on '
       '${Platform.operatingSystem}; they run on macOS.',
     );
   }
@@ -54,8 +63,9 @@ Future<void> main(List<String> args) async {
       stderr.writeln('--build-plugins needs macOS to build iOS and macOS.');
       exit(1);
     }
-    // The chat example depends on seisei_apple and seisei_intents, so these
-    // builds compile both plugins' native code for iOS and macOS.
+    // The chat example depends on seisei_apple_flutter and
+    // seisei_intents_flutter, so these builds compile both plugins' native
+    // code for iOS and macOS.
     checks.addAll([
       _Check('$root/examples/chat', [
         'flutter',
@@ -154,7 +164,7 @@ Future<void> main(List<String> args) async {
   if (includeIosExtension) {
     stdout.writeln(
       '\niOS App Intents extension validation typechecks and packages '
-      "`seisei_intents` against Flutter's extension-safe iOS engine "
+      "`seisei_intents_flutter` against Flutter's extension-safe iOS engine "
       'artifact in Swift application-extension mode. It builds a temporary '
       'iOS host app with an embedded App Intents extension, but it does not '
       'launch the extension process.',

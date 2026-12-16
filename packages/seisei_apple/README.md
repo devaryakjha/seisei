@@ -1,12 +1,17 @@
 # seisei_apple
 
-Apple Foundation Models provider boundary and Flutter bridge for Seisei.
+Apple Foundation Models provider boundary for Seisei. This package is pure
+Dart.
 
 This package contains:
 
 - `AppleFoundationModelsProvider`, which implements Seisei's generic provider contract.
+- `AppleFoundationModelsBackend`, the interface a backend implements.
 - `FmCliBackend`, a local `/usr/bin/fm` backend for development probes.
-- `MethodChannelAppleFoundationModelsBackend`, a Flutter method-channel backend for iOS and macOS apps.
+
+Flutter apps on iOS and macOS also add
+[`seisei_apple_flutter`](../seisei_apple_flutter/README.md), which ships the
+native plugin and `MethodChannelAppleFoundationModelsBackend`.
 
 ## Getting started
 
@@ -14,13 +19,15 @@ Foundation Models needs iOS 26 or macOS 26 on a device with Apple
 Intelligence turned on.
 
 ```sh
-flutter pub add seisei:^0.3.0-dev.0 seisei_apple:^0.3.0-dev.0
+flutter pub add seisei:^0.3.0-dev.0 seisei_apple:^0.3.0-dev.0 \
+  seisei_apple_flutter:^0.3.0-dev.0
 ```
 
 <!-- readme-snippet: check -->
 ```dart
 import 'package:seisei/seisei.dart';
 import 'package:seisei_apple/seisei_apple.dart';
+import 'package:seisei_apple_flutter/seisei_apple_flutter.dart';
 
 final provider = AppleFoundationModelsProvider(
   backend: MethodChannelAppleFoundationModelsBackend(),
@@ -74,8 +81,8 @@ FoundationModels schema file for `fm --schema`) and expects
 real streaming chunks arrive and that Seisei emits a terminal value. For
 schema-backed streams, safe intermediate structured snapshots are also decoded
 into `GenerationChunk.partialValue` while raw snapshots remain available in
-`GenerationChunk.rawValue`; changed structured paths are exposed through
-`GenerationChunk.structuredPatches`.
+`GenerationChunk.rawValue`; changed structured paths are exposed as value patch ops through
+`GenerationChunk.outputOps`.
 
 ### Private Cloud Compute
 
@@ -92,31 +99,8 @@ direct system and PCC access alongside the Seisei system-model smoke,
 subprocess, and `tool/foundation_models_pcc_sdk_audit.zsh` checks whether the
 local SDK has gained a public PCC model API.
 
-For a minimal Flutter host, create an app and point `seisei_apple` at this
-workspace with a path dependency:
-
-```sh
-flutter create --platforms=macos /tmp/seisei_afm_host
-```
-
-```yaml
-dependencies:
-  seisei_apple:
-    path: /path/to/your/seisei/packages/seisei_apple
-```
-
-Then use the native bridge directly from `lib/main.dart`:
-
-```dart
-final backend = MethodChannelAppleFoundationModelsBackend();
-final availability = await backend.availability();
-final response = await backend.respond(
-  const AppleFoundationModelsRequest(
-    prompt: 'Reply with exactly: seisei-ok',
-    mode: AppleFoundationModelsMode.system,
-  ),
-);
-```
+For a minimal Flutter host and calling the native bridge directly, see
+`seisei_apple_flutter`.
 
 For schema-backed generation, set the request's `schema`. The provider
 encodes it as a FoundationModels schema, sends it to the native bridge with
@@ -125,19 +109,12 @@ the request, and validates the reply against the schema before decoding:
 ```dart
 const schema = ObjectSchema(
   name: 'Draft',
-  fields: {
-    'author': ObjectField.object(
-      schema: ObjectSchema(
-        name: 'Author',
-        fields: {
-          'name': ObjectField.string(),
-        },
-      ),
-    ),
-    'count': ObjectField.integer(minimum: 0, maximum: 10),
-    'published': ObjectField.boolean(),
-    'status': ObjectField.string(enumValues: ['draft', 'published']),
-    'title': ObjectField.string(),
+  required: {
+    'author': ObjectSchema(name: 'Author', required: {'name': StringSchema()}),
+    'count': IntegerSchema(minimum: 0, maximum: 10),
+    'published': BooleanSchema(),
+    'status': StringSchema(oneOf: ['draft', 'published']),
+    'title': StringSchema(),
   },
 );
 final provider = AppleFoundationModelsProvider(
@@ -150,19 +127,15 @@ final response = await SeiseiClient(provider: provider).generate(
     instructions: 'Keep titles under five words.',
     options: const GenerationOptions(temperature: 0.2),
     decode: (rawValue) {
-      final object = schema.decode(rawValue, (value) => value);
+      final object = schema.checkOutput(rawValue);
       return object['title']! as String;
     },
   ),
 );
 ```
 
-The native bridge is intentionally narrow. It checks system-model availability
-and sends system-model prompts through `FoundationModels.LanguageModelSession`,
-with the request's instructions, temperature, output limit and schema. Streams
-share one Flutter event channel and are told apart by request id, so several
-widgets can stream at once and cancelling one leaves the others running.
-Conversations with earlier turns in `messages`, stop sequences, seeds and
+The native bridge in `seisei_apple_flutter` is intentionally narrow; see its
+README for what it sends. Conversations with earlier turns in `messages`, stop sequences, seeds and
 tools are rejected as unsupported capabilities, so a `SeiseiRouter` moves
 those requests to another provider.
 
@@ -201,17 +174,12 @@ The session keeps the instructions of its first request, and its requests
 must not overlap. `FmCliBackend` has no sessions, so a session on it fails
 with `unsupportedCapability`.
 
-### Native source and tests
+### Structured streaming
 
-The iOS and macOS plugin share one Swift source in `darwin/`. Bridge logic
-that needs neither Flutter nor FoundationModels (argument parsing, error
-codes, stream events, request and session bookkeeping) lives in the
-`SeiseiAppleCore` target, which `swift test` checks in
-`darwin/seisei_apple`.
 Schema-backed streams preserve raw intermediate structured snapshots and decode
 safe partial snapshots into `GenerationChunk.partialValue`. They also derive
-path-level `GenerationChunk.structuredPatches` from consecutive structured
-snapshots when the backend emits snapshot objects.
+`GenerationChunk.outputOps` (kiso `ValueOp`s with JSON Pointer paths) from
+consecutive structured snapshots when the backend emits snapshot objects.
 `FoundationModelsSchemaEncoder` covers verified generic `ObjectSchema` features:
 nested objects, string enums, field-level `anyOf` unions, discriminated object
 unions, explicit null union variants, numeric ranges, string patterns, arrays,
@@ -224,5 +192,5 @@ backend.
 `FoundationModelsSchemaEncoder.metadataForFile` are deprecated and removed in
 `0.4.0`; set `GenerationRequest.schema` instead.
 
-CI tests use fake and mocked method-channel backends; `/usr/bin/fm` and local
-Apple Foundation Models are optional validation only.
+CI tests use fake backends; `/usr/bin/fm` and local Apple Foundation Models
+are optional validation only.

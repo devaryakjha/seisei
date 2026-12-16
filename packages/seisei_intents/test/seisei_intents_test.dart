@@ -107,6 +107,28 @@ void main() {
     );
   });
 
+  test('should throw a DecodeException for an unknown exposure', () {
+    expect(
+      () => AppActionDefinition.fromJson(const {
+        'id': 'open_note',
+        'title': 'Open Note',
+        'description': 'Opens a note.',
+        'exposure': 'everywhere',
+      }),
+      throwsA(isA<DecodeException>()),
+    );
+  });
+
+  test('should throw a DecodeException for an unknown query mode', () {
+    expect(
+      () => AppEntityQueryInvocation.fromJson(const {
+        'entityTypeId': 'note',
+        'mode': 'browse',
+      }),
+      throwsA(isA<DecodeException>()),
+    );
+  });
+
   test('fake bridge invokes registered app actions', () async {
     final bridge = FakeAppActionBridge(
       actions: const [

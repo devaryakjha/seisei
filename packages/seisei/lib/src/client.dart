@@ -1,19 +1,12 @@
-import 'dart:async';
-
+import 'package:kiso/kiso.dart';
 import 'package:seisei/src/capability.dart';
 import 'package:seisei/src/error.dart';
 import 'package:seisei/src/message.dart';
 import 'package:seisei/src/provider.dart';
 import 'package:seisei/src/request.dart';
 import 'package:seisei/src/response.dart';
-import 'package:seisei/src/schema.dart';
+import 'package:seisei/src/run.dart';
 import 'package:seisei/src/tool.dart';
-
-/// Runs a [ToolCall] and returns its JSON-compatible result.
-typedef ToolHandler = FutureOr<Object?> Function(ToolCall call);
-
-/// Decides whether a [ToolCall] may run. Return `false` to reject it.
-typedef ToolApproval = FutureOr<bool> Function(ToolCall call);
 
 /// Provider-backed entrypoint for typed Seisei generation.
 final class SeiseiClient {
@@ -58,72 +51,24 @@ final class SeiseiClient {
     );
   }
 
-  /// Generates, runs the tools the model calls, and sends their results back
-  /// until the model replies without calling a tool.
+  /// Starts a [Run]: generates, runs the [tools] the model calls, and sends
+  /// their results back until the model answers without calling a tool.
   ///
-  /// Each call is passed to [approve] first, when given; a rejected call
-  /// throws a [ToolRejectedException]. Approved calls run through the
-  /// [handlers] entry for their name. A call to a tool with no handler is
-  /// answered with an error result so the model can recover. [maxSteps]
-  /// limits the number of generations; going over it throws a
-  /// [SeiseiException] with [SeiseiErrorCode.toolStepLimitExceeded].
-  Future<GenerationResponse<T>> runTools<T>(
+  /// Calls to tools whose effect [approve] asks about wait for
+  /// [Run.decide]. A run still calling tools after [maxSteps] generations
+  /// fails with [SeiseiErrorCode.toolStepLimitExceeded].
+  Run<T> run<T>(
     GenerationRequest<T> request, {
-    required Map<String, ToolHandler> handlers,
-    ToolApproval? approve,
+    List<Tool<Object?, Object?>> tools = const [],
+    ApprovalPolicy approve = ApprovalPolicy.standard,
     int maxSteps = 8,
-  }) async {
-    if (maxSteps < 1) {
-      throw ArgumentError.value(maxSteps, 'maxSteps', 'Must be at least 1.');
-    }
-    var current = request;
-    for (var step = 1; ; step++) {
-      final response = await provider.generate(current);
-      if (response.toolCalls.isEmpty) return response;
-      if (step >= maxSteps) {
-        throw SeiseiException(
-          SeiseiErrorCode.toolStepLimitExceeded,
-          'The model was still calling tools after $maxSteps steps.',
-          source: response.toolCalls,
-        );
-      }
-
-      final results = <GenerationMessage>[];
-      for (final call in response.toolCalls) {
-        if (approve != null && !await approve(call)) {
-          throw ToolRejectedException(call);
-        }
-        final handler = handlers[call.name];
-        results.add(
-          GenerationMessage.toolResult(
-            handler == null
-                ? ToolResult(
-                    callId: call.id,
-                    name: call.name,
-                    content: 'No tool named "${call.name}" is available.',
-                    isError: true,
-                  )
-                : ToolResult(
-                    callId: call.id,
-                    name: call.name,
-                    content: await handler(call),
-                  ),
-          ),
-        );
-      }
-
-      current = current.appending([
-        GenerationMessage.assistant(
-          text: response.hasValue ? _replyText(response) : null,
-          toolCalls: response.toolCalls,
-        ),
-        ...results,
-      ]);
-    }
+  }) {
+    return Run<T>(
+      provider: provider,
+      request: request,
+      tools: tools,
+      approve: approve,
+      maxSteps: maxSteps,
+    );
   }
-}
-
-String? _replyText(GenerationResponse<Object?> response) {
-  final value = response.value;
-  return value is String ? value : null;
 }

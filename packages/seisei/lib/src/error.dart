@@ -1,5 +1,4 @@
 import 'package:seisei/src/capability.dart';
-import 'package:seisei/src/tool.dart';
 
 /// Stable error codes suitable for tests and diagnostics.
 enum SeiseiErrorCode {
@@ -12,14 +11,11 @@ enum SeiseiErrorCode {
   /// The privacy policy rejected every candidate provider.
   privacyPolicyRejected,
 
-  /// The provider output could not be decoded into the requested type.
+  /// The model output did not match the request's schema or could not be
+  /// decoded into the requested type.
   decodeFailed,
 
-  /// A tool call was rejected by the app's approval callback.
-  toolRejected,
-
-  /// `SeiseiClient.runTools` reached its step limit while the model was
-  /// still calling tools.
+  /// A run reached its step limit while the model was still calling tools.
   toolStepLimitExceeded,
 
   /// The credentials were missing, wrong or not allowed to use the model.
@@ -101,27 +97,6 @@ final class PrivacyPolicyRejectedException extends SeiseiException {
 
   /// Provider that could not satisfy the policy.
   final String providerId;
-}
-
-/// Thrown when raw provider data cannot decode into the requested type.
-final class DecodeException extends SeiseiException {
-  /// Creates a decode exception.
-  const DecodeException(String message, {super.source})
-    : super(SeiseiErrorCode.decodeFailed, message);
-}
-
-/// Thrown when the app's approval callback rejects a tool call.
-final class ToolRejectedException extends SeiseiException {
-  /// Creates a rejection of [call].
-  ToolRejectedException(this.call)
-    : super(
-        SeiseiErrorCode.toolRejected,
-        'Tool call "${call.name}" was rejected.',
-        source: call,
-      );
-
-  /// The rejected call.
-  final ToolCall call;
 }
 
 /// Thrown when a provider rate limits the app.

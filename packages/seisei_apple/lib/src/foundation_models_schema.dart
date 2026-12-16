@@ -5,12 +5,13 @@ import 'package:seisei/seisei.dart';
 
 import 'package:seisei_apple/src/apple_foundation_models_provider.dart';
 
-/// Encodes Seisei schemas into FoundationModels `GenerationSchema` JSON.
+/// Encodes an [ObjectSchema] into FoundationModels `GenerationSchema` JSON.
 ///
-/// The current mapper covers generic Seisei `ObjectSchema` fields that are
-/// verified against FoundationModels JSON encoding: nested objects, string
-/// enums, field-level unions, explicit null union variants, numeric ranges,
-/// string patterns, arrays, and optional fields.
+/// It covers the shapes verified against FoundationModels JSON encoding:
+/// nested named objects, string enums, `anyOf` unions (including
+/// `nullable()`), tagged unions, numeric ranges, string patterns, lists and
+/// optional fields. Objects and unions go under `$defs`; [Schema.json] is
+/// not supported. Descriptions are not sent.
 final class FoundationModelsSchemaEncoder {
   /// Creates a FoundationModels schema encoder.
   const FoundationModelsSchemaEncoder();
@@ -18,7 +19,11 @@ final class FoundationModelsSchemaEncoder {
   /// Encodes [schema] as a JSON-compatible FoundationModels schema map.
   Map<String, Object?> encodeObject(ObjectSchema schema) {
     final definitions = _SchemaDefinitions();
-    final encoded = _encodeObjectSchema(schema, definitions);
+    final encoded = _encodeObjectSchema(
+      schema,
+      schema.name ?? 'Response',
+      definitions,
+    );
     if (definitions.values.isEmpty) {
       return encoded;
     }
@@ -60,31 +65,22 @@ final class FoundationModelsSchemaEncoder {
 
   Map<String, Object?> _encodeObjectSchema(
     ObjectSchema schema,
-    _SchemaDefinitions definitions,
-  ) {
-    final fields = schema.fieldDefinitions;
+    String name,
+    _SchemaDefinitions definitions, {
+    Map<String, Schema> leading = const {},
+  }) {
+    final fields = {...leading, ...schema.required, ...schema.optional};
     fields.keys.forEach(_checkFieldName);
-    final required = [
-      for (final entry in fields.entries)
-        if (entry.value.isRequired) entry.key,
-    ];
-    final orderedFields = fields.keys.toList();
-
     return {
       'additionalProperties': false,
-      'required': required,
+      'required': [...leading.keys, ...schema.required.keys],
       'type': 'object',
       'properties': {
-        for (final entry in fields.entries)
-          entry.key: _encodeField(
-            entry.key,
-            entry.value,
-            schema.name,
-            definitions,
-          ),
+        for (final MapEntry(:key, :value) in fields.entries)
+          key: _encode(value, '${name}_${key}_union', definitions),
       },
-      'x-order': orderedFields,
-      'title': schema.name,
+      'x-order': fields.keys.toList(),
+      'title': name,
     };
   }
 
@@ -105,150 +101,95 @@ final class FoundationModelsSchemaEncoder {
     }
   }
 
-  Map<String, Object?> _encodeField(
-    String fieldName,
-    ObjectField field,
-    String parentSchemaName,
+  /// Encodes one value. Objects and unions become `$defs` entries;
+  /// [unionTitle] names a union defined here.
+  Map<String, Object?> _encode(
+    Schema schema,
+    String unionTitle,
     _SchemaDefinitions definitions,
   ) {
-    final encoded = _encodeSingleValue(
-      field,
-      definitions,
-      unionTitle: field.isArray
-          ? _unionTitle(parentSchemaName, fieldName, isArrayItem: true)
-          : _unionTitle(parentSchemaName, fieldName),
-    );
-    if (!field.isArray) {
-      return encoded;
-    }
-
-    return {
-      'type': 'array',
-      'items': encoded,
-      'minItems': ?field.minItems,
-      'maxItems': ?field.maxItems,
-    };
-  }
-
-  Map<String, Object?> _encodeSingleValue(
-    ObjectField field,
-    _SchemaDefinitions definitions, {
-    String? unionTitle,
-  }) {
-    if (field.type == ObjectFieldType.union ||
-        field.type == ObjectFieldType.discriminatedUnion) {
-      final title = unionTitle!;
-      definitions.add(title, {
-        'title': title,
-        'anyOf': [
-          if (field.type == ObjectFieldType.discriminatedUnion)
-            for (final entry in field.discriminatorVariants.entries)
-              _encodeDiscriminatedUnionVariant(
-                field.discriminatorKey!,
-                entry.key,
-                entry.value,
-                definitions,
-              )
-          else
-            for (final variant in field.variants)
-              _encodeUnionVariant(variant, definitions),
-        ],
-      });
-      return {r'$ref': '#/\$defs/$title'};
-    }
-
-    if (field.type == ObjectFieldType.object) {
-      final schema = field.objectSchema!;
-      if (schema.name.isEmpty) {
+    switch (schema) {
+      case ObjectSchema(:final name):
+        if (name == null || name.isEmpty) {
+          throw ArgumentError.value(
+            name,
+            'schema.name',
+            'Nested object schemas must have a name.',
+          );
+        }
+        definitions.add(name, _encodeObjectSchema(schema, name, definitions));
+        return {r'$ref': '#/\$defs/$name'};
+      case ListSchema(:final items, :final minItems, :final maxItems):
+        return {
+          'type': 'array',
+          'items': _encode(items, '${unionTitle}_item', definitions),
+          'minItems': ?minItems,
+          'maxItems': ?maxItems,
+        };
+      case AnyOfSchema(:final variants):
+        return _union(unionTitle, definitions, [
+          for (final variant in variants)
+            _encode(variant, '${unionTitle}_variant', definitions),
+        ]);
+      case TaggedSchema(:final tag, :final variants):
+        return _union(unionTitle, definitions, [
+          for (final MapEntry(key: value, value: variant) in variants.entries)
+            _variant(tag, value, variant, unionTitle, definitions),
+        ]);
+      case StringSchema(:final oneOf, :final pattern):
+        return {
+          'type': 'string',
+          if (oneOf.isNotEmpty) 'enum': oneOf,
+          'pattern': ?pattern,
+        };
+      case NumberSchema(:final minimum, :final maximum):
+        return {
+          'type': schema is IntegerSchema ? 'integer' : 'number',
+          'minimum': ?minimum,
+          'maximum': ?maximum,
+        };
+      case BooleanSchema():
+        return {'type': 'boolean'};
+      case NullSchema():
+        return {'type': 'null'};
+      case AnyJsonSchema():
         throw ArgumentError.value(
-          schema.name,
-          'schema.name',
-          'Nested object schemas must have a name.',
+          schema,
+          'schema',
+          'FoundationModels cannot generate arbitrary JSON values.',
         );
-      }
-      definitions.add(schema.name, _encodeObjectSchema(schema, definitions));
-      return {r'$ref': '#/\$defs/${schema.name}'};
     }
-
-    return {
-      'type': _foundationModelsType(field.type),
-      if (field.enumValues.isNotEmpty) 'enum': field.enumValues,
-      'minimum': ?field.minimum,
-      'maximum': ?field.maximum,
-      'pattern': ?field.pattern,
-    };
   }
 
-  Map<String, Object?> _encodeUnionVariant(
-    ObjectField variant,
+  Map<String, Object?> _union(
+    String title,
     _SchemaDefinitions definitions,
+    List<Map<String, Object?>> variants,
   ) {
-    if (variant.isArray) {
-      throw ArgumentError.value(
-        variant.type.name,
-        'schema.fields',
-        'Union variants must describe single values. '
-            'Set isArray on the union field instead.',
-      );
-    }
-    if (variant.type == ObjectFieldType.union) {
-      throw ArgumentError.value(
-        variant.type.name,
-        'schema.fields',
-        'Union variants must not nest other unions.',
-      );
-    }
-    return _encodeSingleValue(variant, definitions);
+    definitions.add(title, {'title': title, 'anyOf': variants});
+    return {r'$ref': '#/\$defs/$title'};
   }
 
-  String _foundationModelsType(ObjectFieldType type) {
-    return switch (type) {
-      ObjectFieldType.string => 'string',
-      ObjectFieldType.integer => 'integer',
-      ObjectFieldType.number => 'number',
-      ObjectFieldType.boolean => 'boolean',
-      ObjectFieldType.nullValue => 'null',
-      ObjectFieldType.object => 'object',
-      ObjectFieldType.union => 'union',
-      ObjectFieldType.discriminatedUnion => 'union',
-    };
-  }
-
-  Map<String, Object?> _encodeDiscriminatedUnionVariant(
-    String discriminatorKey,
-    String discriminatorValue,
+  Map<String, Object?> _variant(
+    String tag,
+    String value,
     ObjectSchema schema,
+    String unionTitle,
     _SchemaDefinitions definitions,
   ) {
-    final variantName = '${schema.name}_$discriminatorValue';
-    final fields = {
-      discriminatorKey: ObjectField.string(enumValues: [discriminatorValue]),
-      ...schema.fields,
-    };
-    if (schema.requiredStringFields.isNotEmpty) {
-      for (final field in schema.requiredStringFields) {
-        fields.putIfAbsent(field, () => const ObjectField.string());
-      }
-    }
+    final name = '${schema.name ?? unionTitle}_$value';
     definitions.add(
-      variantName,
+      name,
       _encodeObjectSchema(
-        ObjectSchema(name: variantName, fields: fields),
+        schema,
+        name,
         definitions,
+        leading: {
+          tag: StringSchema(oneOf: [value]),
+        },
       ),
     );
-    return {r'$ref': '#/\$defs/$variantName'};
-  }
-
-  String _unionTitle(
-    String schemaName,
-    String fieldName, {
-    bool isArrayItem = false,
-  }) {
-    if (isArrayItem) {
-      return '${schemaName}_${fieldName}_union_item';
-    }
-    return '${schemaName}_${fieldName}_union';
+    return {r'$ref': '#/\$defs/$name'};
   }
 }
 

@@ -67,10 +67,9 @@ final class SeiseiNativeBlocks {
       name: schemaName,
       description:
           'Rich content as Tagflow native blocks. Every block id is unique.',
-      fields: {
-        'blocks': ObjectField.object(
-          schema: _blockSchema(1),
-          isArray: true,
+      required: {
+        'blocks': ListSchema(
+          _blockSchema(1),
           description: 'Top-level blocks, in reading order.',
         ),
       },
@@ -81,94 +80,80 @@ final class SeiseiNativeBlocks {
     final allowed = allowedKinds;
     return ObjectSchema(
       name: 'TagflowBlock$depth',
-      fields: {
-        'id': const ObjectField.string(
+      required: {
+        'id': const StringSchema(
           description: 'Unique, stable id, for example "intro.p1".',
         ),
-        'kind': ObjectField.string(
-          enumValues: [for (final kind in allowed) kind.name],
-        ),
-        'text': const ObjectField.string(
-          isRequired: false,
+        'kind': StringSchema(oneOf: [for (final kind in allowed) kind.name]),
+      },
+      optional: {
+        'text': const StringSchema(
           description: 'Text of a text, codeBlock or inlineCode block.',
         ),
-        'attributes': ObjectField.object(
-          schema: _attributesSchema(allowed),
-          isRequired: false,
-        ),
-        if (depth < maxDepth)
-          'children': ObjectField.object(
-            schema: _blockSchema(depth + 1),
-            isArray: true,
-            isRequired: false,
-          ),
+        'attributes': _attributesSchema(allowed),
+        if (depth < maxDepth) 'children': ListSchema(_blockSchema(depth + 1)),
       },
     );
   }
 
   ObjectSchema _attributesSchema(List<TagflowNativeBlockKind> allowed) {
     bool has(TagflowNativeBlockKind kind) => allowed.contains(kind);
-    const optionalString = ObjectField.string(isRequired: false);
-    const optionalBool = ObjectField.boolean(isRequired: false);
+    const string = StringSchema();
+    const boolean = BooleanSchema();
     return ObjectSchema(
       name: 'TagflowBlockAttributes',
-      fields: {
+      optional: {
         if (has(TagflowNativeBlockKind.heading))
-          'level': const ObjectField.integer(
-            isRequired: false,
+          'level': const IntegerSchema(
             minimum: 1,
             maximum: 6,
             description: 'Heading level, required for headings.',
           ),
         if (has(TagflowNativeBlockKind.link) ||
             has(TagflowNativeBlockKind.image))
-          'url': const ObjectField.string(
-            isRequired: false,
+          'url': const StringSchema(
             description: 'Absolute URL, required for links and images.',
           ),
         if (has(TagflowNativeBlockKind.list)) ...{
-          'ordered': optionalBool,
-          'startIndex': const ObjectField.integer(
-            isRequired: false,
-            minimum: 1,
-          ),
+          'ordered': boolean,
+          'startIndex': const IntegerSchema(minimum: 1),
         },
-        if (has(TagflowNativeBlockKind.listItem)) 'checked': optionalBool,
-        if (has(TagflowNativeBlockKind.codeBlock)) 'language': optionalString,
+        if (has(TagflowNativeBlockKind.listItem)) 'checked': boolean,
+        if (has(TagflowNativeBlockKind.codeBlock)) 'language': string,
         if (has(TagflowNativeBlockKind.image)) ...{
-          'alt': optionalString,
-          'width': const ObjectField.number(isRequired: false, minimum: 0),
-          'height': const ObjectField.number(isRequired: false, minimum: 0),
+          'alt': string,
+          'width': const NumberSchema(minimum: 0),
+          'height': const NumberSchema(minimum: 0),
         },
         if (has(TagflowNativeBlockKind.tableCell)) ...{
-          'header': optionalBool,
-          'rowSpan': const ObjectField.integer(isRequired: false, minimum: 1),
-          'colSpan': const ObjectField.integer(isRequired: false, minimum: 1),
+          'header': boolean,
+          'rowSpan': const IntegerSchema(minimum: 1),
+          'colSpan': const IntegerSchema(minimum: 1),
         },
         if (has(TagflowNativeBlockKind.callout)) ...{
-          'tone': ObjectField.string(
-            isRequired: false,
-            enumValues: [
-              for (final tone in TagflowCalloutTone.values) tone.name,
-            ],
+          'tone': StringSchema(
+            oneOf: [for (final tone in TagflowCalloutTone.values) tone.name],
           ),
-          'title': optionalString,
+          'title': string,
         },
-        if (has(TagflowNativeBlockKind.disclosure)) 'expanded': optionalBool,
+        if (has(TagflowNativeBlockKind.disclosure)) 'expanded': boolean,
+        if (has(TagflowNativeBlockKind.container))
+          'display': StringSchema(
+            oneOf: [for (final display in TagflowDisplay.values) display.name],
+          ),
         if (has(TagflowNativeBlockKind.text) ||
             has(TagflowNativeBlockKind.container))
-          'semantics': ObjectField.string(
-            isRequired: false,
-            isArray: true,
-            enumValues: [
-              for (final semantic in TagflowInlineSemantic.values)
-                semantic.name,
-            ],
+          'semantics': ListSchema(
+            StringSchema(
+              oneOf: [
+                for (final semantic in TagflowInlineSemantic.values)
+                  semantic.name,
+              ],
+            ),
             description: 'Inline styles such as strong or emphasis.',
           ),
         if (has(TagflowNativeBlockKind.custom))
-          'type': const ObjectField.string(
-            isRequired: false,
+          'type': const StringSchema(
             description: 'App-defined type, required for custom blocks.',
           ),
       },
@@ -220,6 +205,8 @@ final class SeiseiNativeBlocks {
 ///
 /// Each snapshot is the reply so far, `{"blocks": [...]}`, for example a
 /// [GenerationChunk.partialValue] or the raw value of a structured stream.
+/// A provider's [GenerationChunk.outputOps], or a run's [OutputPatch.ops],
+/// can be fed to [addOps] instead.
 /// [add] turns the change since the previous snapshot into document patches:
 /// new blocks are appended to the root, a block that grew is replaced, and
 /// blocks that disappeared are removed. Because Tagflow keys each node by its
@@ -248,12 +235,16 @@ final class SeiseiNativeBlockStream {
   /// The emitted top-level blocks, as normalized JSON, by position.
   final List<Map<String, Object?>> _emitted = [];
 
+  /// The last snapshot, which [addOps] patches.
+  Object? _snapshot;
+
   /// The document so far.
   TagflowDocument get document => _document;
 
   /// Applies [snapshot] and returns the patches it produced, already applied
   /// to [document]. An empty list means nothing visible changed.
   List<TagflowDocumentPatch> add(Object? snapshot) {
+    _snapshot = snapshot;
     final value = SeiseiNativeBlocks.withoutNulls(snapshot);
     final rawBlocks = value is Map<String, Object?> ? value['blocks'] : null;
     if (rawBlocks is! List<Object?>) return const [];
@@ -265,6 +256,19 @@ final class SeiseiNativeBlockStream {
       ready.add(block);
     }
     return _apply(ready, rawBlocks.length);
+  }
+
+  /// Applies [ops] to the previous snapshot (an empty object at first) and
+  /// [add]s the result.
+  ///
+  /// Throws a [FormatException] when an op does not apply, for example a
+  /// path that does not exist.
+  List<TagflowDocumentPatch> addOps(Iterable<ValueOp> ops) {
+    final result = applyValueOps(_snapshot ?? const <String, Object?>{}, ops);
+    if (!result.isAccepted) {
+      throw FormatException('Could not apply output ops: ${result.message}');
+    }
+    return add(result.value);
   }
 
   /// Applies the final reply strictly: every block must be complete and

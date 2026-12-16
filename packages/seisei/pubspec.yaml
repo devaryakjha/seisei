@@ -11,10 +11,11 @@ topics:
   - structured-output
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 resolution: workspace
 
 dependencies:
+  kiso: ^0.1.0-dev.1
   meta: ^1.15.0
 
 dev_dependencies:

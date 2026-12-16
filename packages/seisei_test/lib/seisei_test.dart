@@ -3,4 +3,5 @@ library;
 
 export 'src/conformance.dart';
 export 'src/fake_provider.dart';
+export 'src/replay.dart';
 export 'src/scripted_provider.dart';

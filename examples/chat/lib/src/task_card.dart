@@ -24,11 +24,11 @@ final class TaskCard {
   /// Schema the provider's output must match.
   static const schema = ObjectSchema(
     name: 'TaskCard',
-    fields: {
-      'title': ObjectField.string(),
-      'summary': ObjectField.string(),
-      'steps': ObjectField.string(isArray: true, minItems: 1, maxItems: 5),
-      'minutes': ObjectField.integer(minimum: 1, maximum: 600),
+    required: {
+      'title': StringSchema(),
+      'summary': StringSchema(),
+      'steps': ListSchema(StringSchema(), minItems: 1, maxItems: 5),
+      'minutes': IntegerSchema(minimum: 1, maximum: 600),
     },
   );
 

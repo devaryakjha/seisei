@@ -36,7 +36,7 @@ void main() {
           gaps++;
           continue;
         }
-        patches += diffStructuredValues(previous, next).length;
+        patches += diffJson(previous, next).length;
         previous = next;
       }
       watch.stop();

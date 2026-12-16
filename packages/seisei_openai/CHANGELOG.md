@@ -1,3 +1,17 @@
+## Unreleased
+
+- **Breaking:** `OpenAiJsonSchemaEncoder` takes kiso's `ObjectSchema` and
+  builds on `toJsonSchema()`. In strict mode it sends `wireSchema` (optional
+  fields required and nullable) and checks replies against the new
+  `outputSchema` (optional fields that also accept `null`). Object
+  properties keep their declared order: required fields, then optional.
+- **Breaking:** invalid structured replies, tool arguments and decoder
+  failures throw `SeiseiException` with `decodeFailed` instead of
+  `DecodeException`. Streamed chunks carry `outputOps` instead of
+  `structuredPatches`.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

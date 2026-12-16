@@ -1,3 +1,48 @@
+## Unreleased
+
+- A `null` on an optional field that is not nullable now reads as absent, in
+  structured output and in tool arguments, because models often write
+  `null` for a field they leave out. New `ObjectSchema.dropAbsentNulls`.
+- **Breaking:** schemas come from the shared `kiso` package, re-exported by
+  `package:seisei/seisei.dart`. `ObjectSchema` is now kiso's
+  (`ObjectSchema(required: {...}, optional: {...})` of `Schema`s), and
+  `ObjectField`, `ObjectFieldType`, `SeiseiSchema`, `SchemaValidationError`
+  and `encodeJsonSchema` are gone: use `Schema.string`, `integer`, `number`,
+  `boolean`, `nullValue`, `json`, `list`, `anyOf`, `tagged`, `nullable()`,
+  `SchemaError` (with JSON Pointer paths such as `/author/name`) and
+  `toJsonSchema()`. Objects now reject fields they do not list, and a
+  present `null` only passes a field that accepts it.
+- **Breaking:** `ObjectSchema.decode(value, fromJson)` is now the
+  `decodeOutput` extension, next to `checkOutput`. Both throw a
+  `SeiseiException` with `SeiseiErrorCode.decodeFailed`.
+- **Breaking:** seisei's `DecodeException` is gone. Model output that cannot
+  be decoded throws `SeiseiException(SeiseiErrorCode.decodeFailed, ...)`, and
+  wire and log decoding (`RunEvent.fromJson`, `RunLog.fromJson`,
+  `ToolCall.fromJson`, `ToolResult.fromJson`) throws kiso's
+  `DecodeException`, with a `code` and a JSON Pointer `path`.
+- **Breaking:** `StructuredPatch`, `StructuredPatchOperation` and
+  `diffStructuredValues` are gone. `GenerationChunk.structuredPatches` is
+  now `outputOps`, a list of kiso `ValueOp`s (RFC 6902 `add`, `replace`,
+  `remove` with JSON Pointer paths); use `diffJson` and `applyValueOps`.
+- **Breaking:** `OutputPatch.patches` is now `OutputPatch.ops`, written as
+  RFC 6902 ops. `RunLog` is a kiso `JsonFormat` (`RunLog.jsonFormat`) at
+  version 2; other versions fail with `unsupported_version`.
+- `Tool.input` takes a kiso `ObjectSchema`, sent with `toJsonSchema()`.
+- `ToolCall` and `ToolResult` compare JSON by value with kiso's `jsonEquals`.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+- **Breaking:** `SeiseiClient.runTools`, `ToolHandler`, `ToolApproval`,
+  `ToolRejectedException` and `SeiseiErrorCode.toolRejected` are gone. Use
+  `SeiseiClient.run`, which returns a `Run`: an object that emits
+  JSON-serializable `RunEvent`s, waits for `Run.decide` on tools that need
+  approval, and supports `cancel()`, a step limit and `log`. A denied call
+  now goes back to the model as an error result instead of throwing.
+- Add typed `Tool<I, O>` with an `Effect` (`read`, `write`, `external`) and
+  `ApprovalPolicy` over effects. The default runs read tools and asks before
+  writes and external effects.
+- Add `RunLog`, a `seisei.run_log` envelope, and JSON codecs for
+  `ToolCall` and `ToolResult`.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

@@ -2,15 +2,20 @@ name: seisei_workspace
 publish_to: none
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 
 workspace:
   - packages/seisei
   - packages/seisei_test
   - packages/seisei_apple
+  - packages/seisei_apple_flutter
+  - packages/seisei_android
+  - packages/seisei_android_flutter
   - packages/seisei_intents
+  - packages/seisei_intents_flutter
   - packages/seisei_flutter
   - packages/seisei_openai
+  - packages/seisei_anthropic
   - packages/seisei_generator
   - packages/discontinued/seisei_schema
   - packages/discontinued/seisei_router

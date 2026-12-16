@@ -365,12 +365,12 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
       }
       content.write(text);
 
-      var patches = const <StructuredPatch>[];
+      var ops = const <ValueOp>[];
       T? partialValue;
       if (parser != null) {
         final snapshot = parser.add(text);
         if (snapshot != null) {
-          patches = diffStructuredValues(
+          ops = diffJson(
             previousSnapshot ?? _emptySnapshotFor(snapshot),
             snapshot,
           );
@@ -382,7 +382,7 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
         providerId: id,
         delta: text,
         partialValue: partialValue,
-        structuredPatches: patches,
+        outputOps: ops,
         rawValue: event,
       );
     }
@@ -657,7 +657,8 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
       }
       rethrow;
     } on Object catch (error) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'The response decoder failed: $error',
         source: error,
       );
@@ -678,18 +679,17 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
     try {
       parsed = jsonDecode(content ?? '');
     } on FormatException catch (error) {
-      throw DecodeException(
-        'The ${schema.name} response is not valid JSON: ${error.message}',
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
+        'The ${schema.name ?? 'structured'} response is not valid JSON: '
+        '${error.message}',
         source: content,
       );
     }
-    final errors = schema.validate(parsed);
-    if (errors.isNotEmpty) {
-      throw DecodeException(
-        errors.map((error) => '${error.path}: ${error.code}').join(', '),
-        source: parsed,
-      );
-    }
+    // Strict mode sends optional fields as nullable, so a null one passes.
+    OpenAiJsonSchemaEncoder(
+      strict: strictSchemas,
+    ).outputSchema(schema).checkOutput(parsed);
     return request.decode(parsed);
   }
 
@@ -919,13 +919,15 @@ final class _ToolCallBuilder {
           ? const <String, Object?>{}
           : jsonDecode(source);
     } on FormatException catch (error) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'Arguments for tool "$name" are not valid JSON: ${error.message}',
         source: source,
       );
     }
     if (arguments is! Map) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'Arguments for tool "$name" are not a JSON object.',
         source: source,
       );

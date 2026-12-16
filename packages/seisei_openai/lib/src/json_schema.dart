@@ -1,6 +1,6 @@
 import 'package:seisei/seisei.dart';
 
-/// Encodes Seisei [ObjectSchema]s as OpenAI `json_schema` response formats.
+/// Encodes [ObjectSchema]s as OpenAI `json_schema` response formats.
 ///
 /// Nested objects are inlined rather than placed under `$defs`, because
 /// several OpenAI-compatible servers only support local, inline schemas.
@@ -10,24 +10,35 @@ final class OpenAiJsonSchemaEncoder {
   /// With [strict] set, the encoder follows OpenAI structured output rules:
   /// every object lists all of its properties as required and sets
   /// `additionalProperties` to false, and optional fields accept `null`
-  /// instead. Seisei validation treats a `null` optional field as absent, so
-  /// strict output still validates against the original schema.
+  /// instead. Check strict output against [outputSchema], which accepts
+  /// those `null`s.
   const OpenAiJsonSchemaEncoder({this.strict = true});
 
   /// Whether to emit an OpenAI strict-mode schema.
   final bool strict;
 
+  /// The schema the model is asked to follow: [schema] itself, or in
+  /// [strict] mode a copy whose optional fields are required and nullable.
+  ObjectSchema wireSchema(ObjectSchema schema) =>
+      strict ? _strictObject(schema, wire: true) : schema;
+
+  /// The schema a reply is checked against: [schema] itself, or in [strict]
+  /// mode a copy whose optional fields also accept `null`. They stay
+  /// optional, because not every OpenAI-compatible server enforces strict
+  /// mode.
+  ObjectSchema outputSchema(ObjectSchema schema) =>
+      strict ? _strictObject(schema, wire: false) : schema;
+
   /// Encodes [schema] as a JSON Schema object.
-  Map<String, Object?> encodeSchema(ObjectSchema schema) {
-    return _encodeObject(schema);
-  }
+  Map<String, Object?> encodeSchema(ObjectSchema schema) =>
+      wireSchema(schema).toJsonSchema();
 
   /// Encodes [schema] as a chat completions `response_format` value.
   Map<String, Object?> encodeResponseFormat(ObjectSchema schema) {
     return {
       'type': 'json_schema',
       'json_schema': {
-        'name': responseFormatName(schema.name),
+        'name': responseFormatName(schema.name ?? ''),
         'strict': strict,
         'schema': encodeSchema(schema),
       },
@@ -45,135 +56,47 @@ final class OpenAiJsonSchemaEncoder {
     }
     return sanitized.length > 64 ? sanitized.substring(0, 64) : sanitized;
   }
-
-  Map<String, Object?> _encodeObject(ObjectSchema schema) {
-    final fields = schema.fieldDefinitions;
-    return {
-      'type': 'object',
-      'title': ?(schema.name.isEmpty ? null : schema.name),
-      'description': ?schema.description,
-      'properties': {
-        for (final entry in fields.entries)
-          entry.key: _encodeField(entry.value),
-      },
-      'required': [
-        for (final entry in fields.entries)
-          if (strict || entry.value.isRequired) entry.key,
-      ],
-      'additionalProperties': false,
-    };
-  }
-
-  Map<String, Object?> _encodeField(ObjectField field) {
-    final value = field.isArray
-        ? {
-            'type': 'array',
-            'items': _encodeSingleValue(field),
-            'minItems': ?field.minItems,
-            'maxItems': ?field.maxItems,
-          }
-        : _encodeSingleValue(field);
-    if (!strict || field.isRequired || _acceptsNull(field)) {
-      return {...value, 'description': ?field.description};
-    }
-    return {
-      'anyOf': [
-        value,
-        {'type': 'null'},
-      ],
-      'description': ?field.description,
-    };
-  }
-
-  Map<String, Object?> _encodeSingleValue(ObjectField field) {
-    return switch (field.type) {
-      ObjectFieldType.object => _encodeObject(field.objectSchema!),
-      ObjectFieldType.union => {
-        'anyOf': [
-          for (final variant in field.variants) _encodeUnionVariant(variant),
-        ],
-      },
-      ObjectFieldType.discriminatedUnion => {
-        'anyOf': [
-          for (final entry in field.discriminatorVariants.entries)
-            _encodeDiscriminatedVariant(
-              field.discriminatorKey!,
-              entry.key,
-              entry.value,
-            ),
-        ],
-      },
-      _ => {
-        'type': _scalarType(field.type),
-        if (field.enumValues.isNotEmpty) 'enum': field.enumValues,
-        'minimum': ?field.minimum,
-        'maximum': ?field.maximum,
-        'pattern': ?field.pattern,
-      },
-    };
-  }
-
-  Map<String, Object?> _encodeUnionVariant(ObjectField variant) {
-    if (variant.isArray) {
-      throw ArgumentError.value(
-        variant.type.name,
-        'schema.fields',
-        'Union variants must describe single values. '
-            'Set isArray on the union field instead.',
-      );
-    }
-    if (variant.type == ObjectFieldType.union) {
-      throw ArgumentError.value(
-        variant.type.name,
-        'schema.fields',
-        'Union variants must not nest other unions.',
-      );
-    }
-    return _encodeSingleValue(variant);
-  }
-
-  Map<String, Object?> _encodeDiscriminatedVariant(
-    String discriminatorKey,
-    String discriminatorValue,
-    ObjectSchema schema,
-  ) {
-    return _encodeObject(
-      ObjectSchema(
-        name: schema.name,
-        description: schema.description,
-        fields: {
-          ...schema.fieldDefinitions,
-          discriminatorKey: ObjectField.string(
-            enumValues: [discriminatorValue],
-          ),
-        },
-      ),
-    );
-  }
-
-  bool _acceptsNull(ObjectField field) {
-    if (field.isArray) {
-      return false;
-    }
-    return field.type == ObjectFieldType.nullValue ||
-        (field.type == ObjectFieldType.union &&
-            field.variants.any(
-              (variant) => variant.type == ObjectFieldType.nullValue,
-            ));
-  }
-
-  String _scalarType(ObjectFieldType type) {
-    return switch (type) {
-      ObjectFieldType.string => 'string',
-      ObjectFieldType.integer => 'integer',
-      ObjectFieldType.number => 'number',
-      ObjectFieldType.boolean => 'boolean',
-      ObjectFieldType.nullValue => 'null',
-      ObjectFieldType.object ||
-      ObjectFieldType.union ||
-      ObjectFieldType.discriminatedUnion => throw StateError(
-        'Composite field types are encoded separately.',
-      ),
-    };
-  }
 }
+
+ObjectSchema _strictObject(ObjectSchema schema, {required bool wire}) {
+  final optional = {
+    for (final MapEntry(:key, :value) in schema.optional.entries)
+      key: _nullable(_strict(value, wire: wire)),
+  };
+  return ObjectSchema(
+    required: {
+      for (final MapEntry(:key, :value) in schema.required.entries)
+        key: _strict(value, wire: wire),
+      if (wire) ...optional,
+    },
+    optional: wire ? const {} : optional,
+    allowUnknown: schema.allowUnknown,
+    name: schema.name,
+    description: schema.description,
+  );
+}
+
+Schema _nullable(Schema schema) =>
+    schema.accepts(null) ? schema : schema.nullable();
+
+Schema _strict(Schema schema, {required bool wire}) => switch (schema) {
+  ObjectSchema() => _strictObject(schema, wire: wire),
+  ListSchema() => ListSchema(
+    _strict(schema.items, wire: wire),
+    minItems: schema.minItems,
+    maxItems: schema.maxItems,
+    description: schema.description,
+  ),
+  AnyOfSchema() => AnyOfSchema([
+    for (final variant in schema.variants) _strict(variant, wire: wire),
+  ], description: schema.description),
+  TaggedSchema() => TaggedSchema(schema.tag, {
+    for (final MapEntry(:key, :value) in schema.variants.entries)
+      key: _strictObject(value, wire: wire),
+  }, description: schema.description),
+  StringSchema() ||
+  NumberSchema() ||
+  BooleanSchema() ||
+  NullSchema() ||
+  AnyJsonSchema() => schema,
+};

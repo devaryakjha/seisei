@@ -36,6 +36,20 @@ the launch context used for validation.
 
 `seisei_apple` should expose Apple Foundation Models through the generic `SeiseiProvider` contract. It must not define the core request, response, schema, routing, or UI-block architecture.
 
+The provider is split in two packages so the core stays usable without
+Flutter (CLIs, servers, the `fm` smoke script):
+
+- `seisei_apple` (pure Dart): `AppleFoundationModelsProvider`, the
+  `AppleFoundationModelsBackend` interface, `FmCliBackend`,
+  `FoundationModelsSchemaEncoder`, and `AppleFoundationModelsBackendException`,
+  which native backends throw so the provider can map failures without
+  Flutter types.
+- `seisei_apple_flutter` (Flutter plugin): `MethodChannelAppleFoundationModelsBackend`
+  and the iOS/macOS Swift plugin, including the `SeiseiAppleCore` target.
+
+`tool/check_pure_dart.dart`, run by `tool/validate.dart`, fails if
+`seisei_apple` gains a Flutter dependency.
+
 The package supports one Apple-backed execution mode:
 
 - `system`: on-device Apple Foundation Model.
@@ -47,14 +61,16 @@ reach PCC through a public FoundationModels API.
 
 The local `fm` CLI is useful for development probes and smoke tests, but it is not the production bridge for Flutter apps.
 
-The current native bridge is a compileable Flutter plugin scaffold for iOS and macOS:
+The current native bridge is a compileable Flutter plugin scaffold for iOS and macOS, in `seisei_apple_flutter`:
 
-- Dart backend: `MethodChannelAppleFoundationModelsBackend`.
+- Dart backend: `MethodChannelAppleFoundationModelsBackend`. Native errors
+  become `AppleFoundationModelsBackendException`; an unknown stream event
+  type fails the stream with kiso's `DecodeException`.
 - Channel: `dev.jha.seisei/seisei_apple`.
 - Native methods: `availability`, `respond`, `startStream`, `cancel` and
   `closeSession`. Stream events arrive on the shared event channel
   `dev.jha.seisei/seisei_apple/stream`, each tagged with its request id.
-- Source: one Swift tree in `darwin/` for both platforms
+- Source: one Swift tree in `seisei_apple_flutter/darwin/` for both platforms
   (`sharedDarwinSource`). `SeiseiAppleCore` holds the logic `swift test`
   covers without Flutter or FoundationModels.
 - Swift API used: `SystemLanguageModel.default.availability`,
@@ -121,8 +137,8 @@ The router should be able to reject Apple modes before request execution:
 - Streaming depth: plain text streaming emits deltas. Schema-backed Apple
   streams preserve native partial snapshots in `GenerationChunk.rawValue` and
   decode safe intermediate structured snapshots into
-  `GenerationChunk.partialValue`. Snapshot diffs are exposed as path-level
-  `GenerationChunk.structuredPatches`; provider-native patch events remain
+  `GenerationChunk.partialValue`. Snapshot diffs are exposed as value patch
+  ops in `GenerationChunk.outputOps`; provider-native patch events remain
   future work.
 - Podspec release metadata: the repository intentionally does not choose license policy in this workstream, so local plugin metadata is not a release-readiness decision.
 
@@ -136,7 +152,8 @@ command -v fm
 fm available --model system
 fm available --model pcc
 fm respond --no-stream 'Reply with exactly: seisei-ok'
-PATH=/Users/arya/fvm/cache.git/bin:$PATH flutter test packages/seisei_apple
+(cd packages/seisei_apple && dart test)
+PATH=/Users/arya/fvm/cache.git/bin:$PATH flutter test packages/seisei_apple_flutter
 ```
 
 These commands are environment probes, not portable CI gates. CI should test backend contracts with fakes unless the runner explicitly provides AFM.

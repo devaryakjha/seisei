@@ -6,18 +6,14 @@ part of 'review.dart';
 // SchemaGenerator
 // **************************************************************************
 
-const _$ReviewSchema = ObjectSchema(
+final _$ReviewSchema = ObjectSchema(
   name: 'Review',
   description: 'A review that refers to schemas declared in another library.',
-  fields: {
-    'reviewer': ObjectField.object(schema: Author.schema),
-    'verdict': ObjectField.string(enumValues: ['draft', 'published']),
-    'note': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      variants: Message.variants,
-      isRequired: false,
-    ),
+  required: {
+    'reviewer': Author.schema,
+    'verdict': StringSchema(oneOf: ['draft', 'published']),
   },
+  optional: {'note': TaggedSchema('kind', Message.variants).nullable()},
 );
 
 Review _$ReviewFromJson(Map<String, Object?> json) => Review(

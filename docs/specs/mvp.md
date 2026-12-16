@@ -157,4 +157,4 @@ The coordinator can call the MVP finished only when all of the following are tru
 - The MVP scaffold uses Dart pub workspaces, not Melos.
 - The current package SDK constraint is `>=3.6.0 <4.0.0`.
 - Core, schema, router, test, UI, and app-action packages stay pure Dart.
-- `seisei_apple` is a Flutter plugin package because the native iOS/macOS bridge imports Flutter platform-channel APIs.
+- `seisei_apple` is pure Dart; `seisei_apple_flutter` is the Flutter plugin package, because the native iOS/macOS bridge imports Flutter platform-channel APIs.

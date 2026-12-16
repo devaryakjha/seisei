@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart' as flutter_test;
 import 'package:seisei/seisei.dart';
 import 'package:seisei_apple/seisei_apple.dart';
 import 'package:seisei_test/seisei_test.dart';
@@ -29,23 +27,35 @@ void main() {
   group('native errors', () {
     for (final (error, code) in [
       (
-        PlatformException(code: 'refused', message: 'guardrailViolation'),
+        const AppleFoundationModelsBackendException(
+          code: 'refused',
+          message: 'guardrailViolation',
+        ),
         SeiseiErrorCode.refused,
       ),
       (
-        PlatformException(code: 'rate_limited', message: 'rateLimited'),
+        const AppleFoundationModelsBackendException(
+          code: 'rate_limited',
+          message: 'rateLimited',
+        ),
         SeiseiErrorCode.rateLimited,
       ),
       (
-        PlatformException(code: 'decode_failed', message: 'decodingFailure'),
+        const AppleFoundationModelsBackendException(
+          code: 'decode_failed',
+          message: 'decodingFailure',
+        ),
         SeiseiErrorCode.decodeFailed,
       ),
       (
-        PlatformException(code: 'cancelled', message: 'CancellationError()'),
+        const AppleFoundationModelsBackendException(
+          code: 'cancelled',
+          message: 'CancellationError()',
+        ),
         SeiseiErrorCode.cancelled,
       ),
       (
-        PlatformException(
+        const AppleFoundationModelsBackendException(
           code: 'generation_failed',
           message: 'assetsUnavailable',
         ),
@@ -53,7 +63,7 @@ void main() {
       ),
       (
         // Older plugins report every failure as generation_failed.
-        PlatformException(
+        const AppleFoundationModelsBackendException(
           code: 'generation_failed',
           message: 'GenerationError.guardrailViolation(...)',
         ),
@@ -86,7 +96,9 @@ void main() {
       final provider = _provider(
         _ScriptedBackend(
           streamValues: ['Hel'],
-          error: PlatformException(code: 'generation_failed'),
+          error: const AppleFoundationModelsBackendException(
+            code: 'generation_failed',
+          ),
         ),
       );
       final chunks = <GenerationChunk<String>>[];
@@ -98,13 +110,13 @@ void main() {
       expect(chunks.single.delta, 'Hel');
     });
 
-    test('should wrap decoder errors in a decode exception', () async {
+    test('should wrap decoder errors as decodeFailed', () async {
       final provider = _provider(_ScriptedBackend());
       await expectLater(
         provider.generate(
           _request(decode: (raw) => throw ArgumentError('bad value')),
         ),
-        throwsA(isA<DecodeException>()),
+        throwsSeiseiError(SeiseiErrorCode.decodeFailed),
       );
     });
 
@@ -159,43 +171,6 @@ void main() {
     'AppleFoundationModelsProvider',
     hangingProvider: () => _provider(_ScriptedBackend(hang: true)),
   );
-
-  test('method channel backend should cancel an aborted respond', () async {
-    const channel = MethodChannel('test.seisei/cancel');
-    final binding = flutter_test.TestWidgetsFlutterBinding.ensureInitialized();
-    final reply = Completer<Object?>();
-    final calls = <MethodCall>[];
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      calls.add(call);
-      if (call.method == 'cancel') {
-        reply.complete('late');
-        return null;
-      }
-      return reply.future;
-    });
-    addTearDown(() {
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
-    });
-    final abort = Completer<void>();
-
-    final response =
-        MethodChannelAppleFoundationModelsBackend(
-          channel: channel,
-        ).respond(
-          AppleFoundationModelsRequest(
-            prompt: 'Hi',
-            mode: AppleFoundationModelsMode.system,
-            abortTrigger: abort.future,
-          ),
-        );
-    abort.complete();
-    await response;
-
-    expect(calls.map((call) => call.method), ['respond', 'cancel']);
-    expect(calls.last.arguments, {'requestId': 0});
-  });
 }
 
 final class _ScriptedBackend implements AppleFoundationModelsBackend {
@@ -225,7 +200,7 @@ final class _ScriptedBackend implements AppleFoundationModelsBackend {
   @override
   Future<Object?> respond(AppleFoundationModelsRequest request) async {
     _watch(request);
-    // The scripted error is a PlatformException, ProcessException or Error.
+    // The scripted error is a backend exception, ProcessException or Error.
     // ignore: only_throw_errors, replays whatever the test scripted.
     if (error case final error?) throw error;
     if (hang) await Completer<void>().future;

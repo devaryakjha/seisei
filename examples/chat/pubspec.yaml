@@ -4,8 +4,8 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
-  flutter: ">=3.35.0"
+  sdk: ">=3.11.0 <4.0.0"
+  flutter: ">=3.41.0"
 resolution: workspace
 
 dependencies:
@@ -13,8 +13,10 @@ dependencies:
     sdk: flutter
   seisei: ^0.3.0-dev.0
   seisei_apple: ^0.3.0-dev.0
+  seisei_apple_flutter: ^0.3.0-dev.0
   seisei_flutter: ^0.3.0-dev.0
   seisei_intents: ^0.3.0-dev.0
+  seisei_intents_flutter: ^0.3.0-dev.0
   seisei_openai: ^0.3.0-dev.0
   tagflow: ^1.0.0-beta.2
 

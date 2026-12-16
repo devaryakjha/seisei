@@ -1,6 +1,12 @@
 # Android On-Device Provider Spec
 
-Status: proposal for the 0.1.0 cycle. Spec only, no code ships in 0.1.0.
+Status: implemented in 0.3.0-dev.0 as `seisei_android` (pure Dart provider
+and backend interface) plus `seisei_android_flutter` (plugin on
+`com.google.mlkit:genai-prompt:1.0.0`, re-checked 2026-12-16). Differences
+from the sketch below: instructions are folded into the prompt instead of a
+`SystemInstruction` (that needs nano-v3+), streams validate the structured
+reply at the end without a retry or `partialValue`, and there is no
+`countTokens` yet. Not yet run on a device.
 
 ## Objective
 
@@ -139,12 +145,13 @@ Proposed approach for the first version:
    and put it in a `SystemInstruction` (nano-v3+) or a prompt preamble
    (nano-v2), asking for one JSON object and nothing else.
 2. Parse the model's text as JSON, then validate it with
-   `ObjectSchema.validate` before calling `request.decode`.
+   the `ObjectSchema` before calling `request.decode`.
 3. On a parse or validation failure, retry once with the validation errors
-   appended. A second failure throws `DecodeException` with the raw text.
+   appended. A second failure throws `SeiseiException(decodeFailed)` with the raw
+   text.
 4. While streaming, emit text deltas and, when a prefix parses as a JSON
    object that decodes, a `partialValue`. Reuse the snapshot diffing that
-   `seisei_apple` already uses for `structuredPatches`.
+   `seisei_apple` already uses for `outputOps`.
 
 This gives "best effort, always validated" structured output: wrong shapes are
 caught, but the model is not constrained while decoding. The README and

@@ -1,5 +1,5 @@
+import 'package:kiso/kiso.dart';
 import 'package:meta/meta_meta.dart';
-import 'package:seisei/src/schema.dart';
 
 /// Marks a class for `seisei_generator`, which derives an [ObjectSchema] and
 /// a typed decoder from the class's unnamed constructor.
@@ -37,7 +37,7 @@ final class GenerateSchema {
   final String discriminatorKey;
 }
 
-/// Customizes one generated [ObjectField].
+/// Customizes one generated field of an [ObjectSchema].
 ///
 /// Place it on the field, or on the constructor parameter that sets it.
 @Target({TargetKind.field, TargetKind.parameter, TargetKind.getter})
@@ -59,19 +59,19 @@ final class SchemaField {
   /// Field description. Defaults to the field doc comment.
   final String? description;
 
-  /// See [ObjectField.minimum]. Only valid on `int`, `double` and `num`.
+  /// See [NumberSchema.minimum]. Only valid on `int`, `double` and `num`.
   final num? minimum;
 
-  /// See [ObjectField.maximum]. Only valid on `int`, `double` and `num`.
+  /// See [NumberSchema.maximum]. Only valid on `int`, `double` and `num`.
   final num? maximum;
 
-  /// See [ObjectField.pattern]. Only valid on `String`.
+  /// See [StringSchema.pattern]. Only valid on `String`.
   final String? pattern;
 
-  /// See [ObjectField.minItems]. Only valid on `List`.
+  /// See [ListSchema.minItems]. Only valid on `List`.
   final int? minItems;
 
-  /// See [ObjectField.maxItems]. Only valid on `List`.
+  /// See [ListSchema.maxItems]. Only valid on `List`.
   final int? maxItems;
 }
 

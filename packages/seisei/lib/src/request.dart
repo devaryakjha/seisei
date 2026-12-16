@@ -1,8 +1,8 @@
+import 'package:kiso/kiso.dart';
 import 'package:seisei/src/cancellation.dart';
 import 'package:seisei/src/capability.dart';
 import 'package:seisei/src/error.dart';
 import 'package:seisei/src/message.dart';
-import 'package:seisei/src/schema.dart';
 import 'package:seisei/src/tool.dart';
 
 /// Decodes a raw provider value into an application value.
@@ -73,8 +73,8 @@ final class GenerationRequest<T> {
   /// with [fromJson].
   ///
   /// The provider validates the reply against [schema] before [fromJson]
-  /// runs. A reply that is not a JSON object fails with a
-  /// [DecodeException].
+  /// runs. A reply that is not a JSON object fails with a [SeiseiException]
+  /// with [SeiseiErrorCode.decodeFailed].
   factory GenerationRequest.structured({
     required String prompt,
     required ObjectSchema schema,
@@ -92,8 +92,9 @@ final class GenerationRequest<T> {
       schema: schema,
       decode: (rawValue) {
         if (rawValue is! Map) {
-          throw DecodeException(
-            'Expected a ${schema.name} JSON object.',
+          throw SeiseiException(
+            SeiseiErrorCode.decodeFailed,
+            'Expected a ${schema.name ?? 'JSON'} object.',
             source: rawValue,
           );
         }

@@ -18,7 +18,7 @@ It shows three things:
   block JSON and renders it through `SeiseiNativeBlocks.toDocument`, which
   applies Tagflow's content policy.
 - **An app action.** "Add task" invokes the `add_task` `AppActionDefinition`
-  through `SeiseiFlutterIntentsRuntime`. On Apple platforms the same
+  through `SeiseiFlutterIntentsRuntime` from `seisei_intents_flutter`. On Apple platforms the same
   definition can be turned into an App Intent with the `generate_apple_intents`
   tool from `seisei_intents`, so Siri and Shortcuts reach the same handler.
 

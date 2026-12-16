@@ -85,6 +85,10 @@ being written waits until it is complete. Because Tagflow keys nodes by id,
 the blocks that did not change keep their state, such as an open
 disclosure.
 
+When you have value patch ops rather than snapshots, such as a chunk's
+`outputOps` or a run's `OutputPatch.ops`, pass them to `stream.addOps`
+instead of `add`.
+
 ## Migrating from SeiseiBlock
 
 `SeiseiBlock`, `SeiseiBlockSchema`, `SeiseiTagflowAdapter` and the rest of
