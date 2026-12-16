@@ -1,5 +1,5 @@
 name: seisei_chat
-description: Flutter chat example for Seisei, with answers streamed through Tagflow.
+description: Flutter chat example for Seisei, with answers streamed through seisei_tagflow and tagflow_flutter.
 publish_to: none
 version: 0.1.0
 
@@ -15,11 +15,20 @@ dependencies:
   seisei: ^0.3.0-dev.0
   seisei_apple: ^0.3.0-dev.0
   seisei_apple_flutter: ^0.3.0-dev.0
-  seisei_flutter: ^0.3.0-dev.0
   seisei_intents: ^0.3.0-dev.0
   seisei_intents_flutter: ^0.3.0-dev.0
   seisei_openai: ^0.3.0-dev.0
-  tagflow: ^1.0.0-beta.2
+  seisei_tagflow: ^0.3.0-dev.0
+  tagflow:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow
+      ref: 2b407dde9c457fd10cf52c39497f00b7aa6577c1
+  tagflow_flutter:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow_flutter
+      ref: 2b407dde9c457fd10cf52c39497f00b7aa6577c1
 
 dev_dependencies:
   flutter_test:

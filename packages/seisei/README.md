@@ -301,5 +301,5 @@ and the `SeiseiErrorCode` of a rejection.
 
 This package does not include Apple Foundation Models bindings, cloud
 providers, test fakes, or UI rendering. Those live in `seisei_apple`,
-`seisei_test`, and `seisei_flutter`.
+`seisei_test`, and `seisei_tagflow`.
 

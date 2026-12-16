@@ -1,8 +1,9 @@
 # Optional Tagflow Adapter SPEC
 
-> **Superseded in `0.3.0-dev.0`.** `seisei_flutter` now uses Tagflow native
-> blocks; see [native-blocks.md](native-blocks.md). The `SeiseiBlock` vocabulary below
-> is deprecated and removed in `0.4.0`.
+> **Superseded.** `seisei_flutter` and its `SeiseiBlock` vocabulary are
+> retired. Model output becomes a tagflow document through
+> `seisei_tagflow`; see [seisei-tagflow.md](seisei-tagflow.md). This spec is
+> kept as history.
 
 ## Status
 

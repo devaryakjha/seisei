@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/chat_app.dart';
 import 'package:seisei_chat/src/demo_provider.dart';
-import 'package:tagflow/tagflow.dart';
+import 'package:tagflow_flutter/tagflow_flutter.dart';
 
 void main() {
   Finder richText(String text) {
@@ -16,7 +16,7 @@ void main() {
   }
 
   group('SeiseiChatApp', () {
-    testWidgets('should stream a Markdown answer through Tagflow', (
+    testWidgets('should stream a Markdown answer through seisei_tagflow', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -30,7 +30,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('How does streaming work?'), findsOneWidget);
-      expect(find.byType(TagflowMarkdownStreamView), findsOneWidget);
+      expect(find.byType(TagflowView), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
       // Part of the answer is visible before the stream finishes.
@@ -41,8 +41,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(richText('Switch providers'), findsOneWidget);
-      expect(richText('TagflowMarkdownStream'), findsWidgets);
-      expect(richText('client.stream(request)'), findsOneWidget);
+      expect(richText('MarkdownStream'), findsWidgets);
+      expect(richText('markdownDocument()'), findsWidgets);
     });
 
     testWidgets(

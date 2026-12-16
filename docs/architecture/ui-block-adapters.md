@@ -1,8 +1,10 @@
 # UI Block Adapter Architecture
 
-> **Superseded in `0.3.0-dev.0`.** `seisei_flutter` now uses Tagflow native
-> blocks; see [native-blocks.md](../specs/native-blocks.md). The `SeiseiBlock` vocabulary below
-> is deprecated and removed in `0.4.0`.
+> **Superseded.** Seisei no longer has its own UI block vocabulary or
+> adapter layer: `seisei_flutter` is retired, and model output becomes a
+> tagflow document through `seisei_tagflow`, rendered by `tagflow_flutter`.
+> See [seisei-tagflow.md](../specs/seisei-tagflow.md). This note is kept as
+> history.
 
 ## Goal
 

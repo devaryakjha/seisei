@@ -27,7 +27,7 @@ It currently focuses on:
 - deterministic test doubles
 - Apple Foundation Models integration
 - App Intents and tool-call bridges
-- rich content output rendered through Tagflow native blocks
+- rich content output as tagflow documents, streamed or structured
 
 ## Getting started
 
@@ -43,8 +43,9 @@ with a "Getting started" section that ends in a working request:
 - [`seisei_apple`](packages/seisei_apple/README.md): Apple Foundation Models
   in a Flutter app on iOS and macOS, with
   [`seisei_apple_flutter`](packages/seisei_apple_flutter/README.md).
-- [`seisei_flutter`](packages/seisei_flutter/README.md): structured output
-  rendered as Flutter widgets through Tagflow.
+- [`seisei_tagflow`](packages/seisei_tagflow/README.md): streamed Markdown
+  and structured output as tagflow documents, rendered with
+  `tagflow_flutter`.
 - [`seisei_test`](packages/seisei_test/README.md): scripted providers for
   tests.
 
@@ -75,15 +76,19 @@ This workspace contains:
 - `seisei_intents_flutter`: the Flutter method-channel runtime bridge and
   iOS/macOS plugin for App Intent action invocation and host-backed entity
   queries
-- `seisei_flutter`: structured model output as Flutter widgets through
-  Tagflow native blocks, with streaming patches
+- `seisei_tagflow`: model output as tagflow documents (pure Dart):
+  streamed Markdown, a block schema for structured output, and streaming
+  document patches, under a content policy. Render with `tagflow_flutter`.
+  Not on pub.dev until tagflow is
 
 All packages share one version.
 
-`seisei_schema`, `seisei_router`, `seisei_flutter_intents`, `seisei_ui`, and
-`seisei_tagflow` were merged into the packages above. Their final releases in
-`packages/discontinued/` only re-export the new homes; see
-`docs/package-consolidation.md` for the migration table.
+`seisei_schema`, `seisei_router` and `seisei_flutter_intents` were merged into
+the packages above; their final releases in `packages/discontinued/` only
+re-export the new homes (see `docs/package-consolidation.md`). `seisei_ui`'s
+final release has no API, and `seisei_flutter`, never published, is retired
+in `packages/discontinued/`: both are replaced by `seisei_tagflow` with
+`tagflow_flutter`.
 
 Optional native support packages include:
 
@@ -91,14 +96,15 @@ Optional native support packages include:
 
 Future packages may include:
 
-- Additional renderer adapters beyond the default Tagflow adapter.
+- Bridges to renderers other than tagflow.
 
 ## Examples
 
 - [`examples/chat`](examples/chat): Flutter chat app that streams answers from
   any configured provider (offline demo, OpenAI-compatible, or Apple
-  Foundation Models) and renders them with Tagflow, plus a structured-output
-  card rendered as native blocks and an App Intent action.
+  Foundation Models) and renders them with `seisei_tagflow` and
+  `TagflowView`, plus a structured-output card rendered as a tagflow
+  document and an App Intent action.
 - [`examples/basic_cli`](examples/basic_cli): offline command-line example of
   typed structured generation.
 
@@ -140,7 +146,7 @@ See `packages/seisei_apple/README.md` for Apple-specific setup and PCC notes.
 Seisei is alpha software. The repo has compilable package boundaries,
 deterministic tests, schema-backed generation contracts, structured streaming
 patches, Apple Foundation Models plumbing, App Intent source generation, a
-Flutter App Intents runtime bridge, and an optional Tagflow adapter.
+Flutter App Intents runtime bridge, and a bridge to tagflow documents.
 
 The project does not yet provide cloud providers, production RAG, broad renderer
 integration, or a fully managed App Intents extension lifecycle. Host apps still

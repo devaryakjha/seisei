@@ -1,5 +1,5 @@
 name: seisei_ui
-description: "Discontinued: Renderer-neutral UI block contracts and adapter interfaces for Seisei now ships in seisei_flutter. This release only re-exports package:seisei_flutter."
+description: "Discontinued: replaced by seisei_tagflow and tagflow_flutter. This final release has no API."
 version: 0.2.0-dev.0
 repository: https://github.com/devaryakjha/seisei
 issue_tracker: https://github.com/devaryakjha/seisei/issues
@@ -7,6 +7,3 @@ issue_tracker: https://github.com/devaryakjha/seisei/issues
 environment:
   sdk: ">=3.11.0 <4.0.0"
 resolution: workspace
-
-dependencies:
-  seisei_flutter: ^0.3.0-dev.0

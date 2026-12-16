@@ -1,0 +1,32 @@
+name: seisei_tagflow
+description: Model output as tagflow documents for Seisei. Streams Markdown answers and structured block output into documents with tree patches, under a content policy.
+version: 0.3.0-dev.0
+# tagflow is not on pub.dev yet and pub.dev refuses git dependencies, so this
+# package stays unpublished until it can depend on a hosted tagflow.
+publish_to: none
+repository: https://github.com/devaryakjha/seisei
+issue_tracker: https://github.com/devaryakjha/seisei/issues
+topics:
+  - ai
+  - dart
+  - markdown
+  - rich-text
+  - tagflow
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+resolution: workspace
+
+dependencies:
+  kiso: ^0.1.0-dev.1
+  meta: ^1.15.0
+  seisei: ^0.3.0-dev.0
+  tagflow:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow
+      ref: 2b407dde9c457fd10cf52c39497f00b7aa6577c1
+
+dev_dependencies:
+  seisei_test: ^0.3.0-dev.0
+  test: ^1.26.0

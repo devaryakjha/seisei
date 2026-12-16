@@ -10,8 +10,8 @@ The command must run with a Flutter SDK on `PATH` because the `*_flutter`
 packages and the chat example are Flutter packages. The script uses
 `dart test` for pure Dart packages and `flutter test` for the rest.
 `tool/check_pure_dart.dart` runs first and fails if `seisei`, `seisei_test`,
-`seisei_openai`, `seisei_apple`, `seisei_intents` or `seisei_generator`
-lists Flutter in its dependencies.
+`seisei_openai`, `seisei_apple`, `seisei_intents`, `seisei_generator` or
+`seisei_tagflow` lists Flutter in its dependencies.
 
 It runs:
 
@@ -155,7 +155,6 @@ When `--release` reaches `dart pub publish --dry-run`, the script runs every pac
 packages/seisei
 packages/seisei_test
 packages/seisei_generator
-packages/seisei_flutter
 packages/seisei_apple
 packages/seisei_apple_flutter
 packages/seisei_intents
@@ -164,8 +163,10 @@ packages/discontinued/seisei_schema
 packages/discontinued/seisei_router
 packages/discontinued/seisei_flutter_intents
 packages/discontinued/seisei_ui
-packages/discontinued/seisei_tagflow
 ```
+
+`seisei_tagflow` is left out until `tagflow` is on pub.dev: it depends on
+tagflow by git, which pub.dev refuses, so it is `publish_to: none` for now.
 
 The released packages are published under the verified publisher `jha.sh`.
 Keep new publishable packages aligned with that publisher unless the release

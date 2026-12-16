@@ -6,7 +6,7 @@ import 'package:seisei_chat/src/chat_controller.dart';
 import 'package:seisei_chat/src/task_card.dart';
 import 'package:seisei_intents/seisei_intents.dart';
 import 'package:seisei_intents_flutter/seisei_intents_flutter.dart';
-import 'package:tagflow/tagflow.dart';
+import 'package:tagflow_flutter/tagflow_flutter.dart';
 
 /// Root widget of the Seisei chat example.
 class SeiseiChatApp extends StatefulWidget {
@@ -209,7 +209,7 @@ class _EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Text(
           'Send a prompt to stream a Markdown answer, or tap the card '
-          'button for structured output rendered as native blocks.',
+          'button for structured output rendered as a tagflow document.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
@@ -244,7 +244,7 @@ class _MessageTile extends StatelessWidget {
         final AnswerMessage answer => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TagflowMarkdownStreamView(stream: answer.markdown),
+            TagflowView(document: answer.markdown.document),
             if (answer.error case final error?)
               Text(error, style: TextStyle(color: colors.error)),
           ],
@@ -255,7 +255,7 @@ class _MessageTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Tagflow.document(card.document),
+                TagflowView(document: card.document),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.tonalIcon(

@@ -29,16 +29,20 @@ packages for typed AI contracts in Flutter apps:
   codegen, including the `generate_apple_intents` CLI (pure Dart)
 - `packages/seisei_intents_flutter`: the Flutter App Intents runtime bridge
   and iOS/macOS plugin
-- `packages/seisei_flutter`: Tagflow native blocks for model output, with
-  streaming patches (Flutter); the old `SeiseiBlock` vocabulary is a
-  deprecated shim until 0.4.0
+- `packages/seisei_tagflow`: model output as tagflow documents (pure
+  Dart): `run.markdownDocument()`, `TagflowOutput` (block schema, request,
+  decode under a `ContentPolicy`) and `TagflowOutputStream` for streamed
+  structured output. Depends on `tagflow` by git, so it is
+  `publish_to: none` until tagflow is on pub.dev
 - `packages/seisei_apple_intents`: `SeiseiAppleIntents` Swift package
-- `packages/discontinued/*`: final re-export releases of the retired
-  `seisei_schema`, `seisei_router`, `seisei_flutter_intents`, `seisei_ui`, and
-  `seisei_tagflow` packages; do not add code here
+- `packages/discontinued/*`: final releases of the retired `seisei_schema`,
+  `seisei_router`, `seisei_flutter_intents` and `seisei_ui` packages, and the
+  retired, never-published `seisei_flutter` (outside the workspace, not
+  analyzed; replaced by `seisei_tagflow` + `tagflow_flutter`); do not add
+  code here
 - `examples/basic_cli`: offline CLI example
-- `examples/chat`: Flutter chat example (Tagflow streaming, structured card,
-  App Intent action); its widget tests run in `tool/validate.dart`
+- `examples/chat`: Flutter chat example (`seisei_tagflow` streaming and
+  `TagflowView`, structured card, App Intent action); its widget tests run in `tool/validate.dart`
 
 Specs live in `docs/specs/`, architecture notes in `docs/architecture/`.
 
@@ -85,14 +89,17 @@ CI gates.
   use kiso types through `package:seisei/seisei.dart`. Model output that
   fails its schema is a `SeiseiException` (`decodeFailed`); wire and log
   decoding throws kiso's `DecodeException`.
-- Only `seisei_flutter` (and the chat example) may depend on `tagflow`.
-  It needs the Tagflow release with native inline semantics and
-  `append-root` (`1.0.0-beta.2`). To work against a local Tagflow checkout,
-  put a git-ignored `pubspec_overrides.yaml` at the repo root that
-  overrides `tagflow` with a path.
+- Only `seisei_tagflow` and the chat example may depend on `tagflow` (and
+  only the chat example on `tagflow_flutter`). Both come from git
+  (karyalabs/tagflow, pinned to a commit) until tagflow is on pub.dev, and
+  the root `pubspec.yaml` overrides `tagflow` to that commit because
+  `tagflow_flutter` asks for a hosted one. Bump the commit in all three
+  places together. To work against a local tagflow checkout, put a
+  git-ignored `pubspec_overrides.yaml` at the repo root that overrides
+  `tagflow` (and `tagflow_flutter`) with a path.
 - `seisei` stays free of Flutter and renderer dependencies. So do
-  `seisei_test`, `seisei_openai`, `seisei_apple`, `seisei_intents` and
-  `seisei_generator`; `tool/check_pure_dart.dart` (run by `validate.dart`)
+  `seisei_test`, `seisei_openai`, `seisei_apple`, `seisei_intents`,
+  `seisei_generator` and `seisei_tagflow`; `tool/check_pure_dart.dart` (run by `validate.dart`)
   enforces it. Flutter plugin code for a provider or bridge goes in a
   `<name>_flutter` package next to the pure-Dart core.
 - Prefer spec-driven changes: update or add a spec in `docs/specs/` for new

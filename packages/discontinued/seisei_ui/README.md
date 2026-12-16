@@ -1,19 +1,11 @@
 # seisei_ui
 
-**Discontinued.** The UI block, schema, validation, and adapter contracts moved into
-[`seisei_flutter`](https://pub.dev/packages/seisei_flutter).
+**Discontinued.** Replaced by
+[`seisei_tagflow`](https://github.com/devaryakjha/seisei/tree/main/packages/seisei_tagflow)
+together with
+[`tagflow_flutter`](https://github.com/karyalabs/tagflow): model output
+becomes a tagflow document, rendered by `TagflowView`.
 
-This final release only re-exports `package:seisei_flutter`, so existing imports keep
-compiling. To migrate, depend on `seisei_flutter` and replace
-
-```dart
-import 'package:seisei_ui/seisei_ui.dart';
-```
-
-with
-
-```dart
-import 'package:seisei_flutter/seisei_flutter.dart';
-```
-
-Public class names did not change.
+This final release has no API. The UI block contracts first moved into
+`seisei_flutter`, which was retired before it was published, so there is
+nothing to re-export.
