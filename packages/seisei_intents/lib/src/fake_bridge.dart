@@ -5,10 +5,10 @@ import 'package:seisei_intents/src/bridge.dart';
 final class FakeAppActionBridge implements AppActionBridge {
   /// Creates a fake app action bridge.
   const FakeAppActionBridge({
-    List<AppActionDefinition> actions = const [],
+    this._actions = const [],
     this.handlers = const {},
     this.capabilitySet = const {AppActionCapability.toolCalling},
-  }) : _actions = actions;
+  });
 
   /// Registered fake actions.
   final List<AppActionDefinition> _actions;

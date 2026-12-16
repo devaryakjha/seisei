@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Discontinued without an API: `seisei_flutter`, which this release
+  re-exported, was retired before it was published. Use `seisei_tagflow`
+  with `tagflow_flutter`.
 - **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
   shared `kiso` package.
 

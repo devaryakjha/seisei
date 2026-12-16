@@ -1,22 +1,23 @@
 # Seisei chat example
 
 A Flutter chat app that streams answers from a Seisei provider and renders
-them with Tagflow as they arrive.
+them with tagflow as they arrive, through `seisei_tagflow` and
+`tagflow_flutter`.
 
 | Streaming | Finished answer | Structured card |
 | --- | --- | --- |
-| ![Answer streaming in](doc/screenshots/streaming.png) | ![Finished Markdown answer](doc/screenshots/answer.png) | ![Task card rendered from native blocks](doc/screenshots/card.png) |
+| ![Answer streaming in](doc/screenshots/streaming.png) | ![Finished Markdown answer](doc/screenshots/answer.png) | ![Task card rendered as a tagflow document](doc/screenshots/card.png) |
 
 It shows three things:
 
-- **Streaming Markdown.** `ChatController.ask` sends a
-  `GenerationRequest<String>` through `SeiseiClient.stream` and feeds every
-  `chunk.delta` into a `TagflowMarkdownStream`. `TagflowMarkdownStreamView`
-  renders it, and finished blocks keep their widgets while the tail grows.
-- **Structured output as native blocks.** The card button asks for a
-  `TaskCard` validated by an `ObjectSchema`, converts it to Tagflow native
-  block JSON and renders it through `SeiseiNativeBlocks.toDocument`, which
-  applies Tagflow's content policy.
+- **Streaming Markdown.** `ChatController.ask` starts a `Run` of a
+  `GenerationRequest<String>` and calls `run.markdownDocument()` from
+  `seisei_tagflow`, which feeds the run's text into a tagflow
+  `MarkdownStream`. `TagflowView` renders the current document, and
+  finished blocks keep their widgets while the tail grows.
+- **Structured output as a document.** The card button asks for a
+  `TaskCard` validated by an `ObjectSchema`, builds a `TagflowDocument` of
+  typed blocks from it and renders it with `TagflowView`.
 - **An app action.** "Add task" invokes the `add_task` `AppActionDefinition`
   through `SeiseiFlutterIntentsRuntime` from `seisei_intents_flutter`. On Apple platforms the same
   definition can be turned into an App Intent with the `generate_apple_intents`
@@ -67,5 +68,6 @@ The widget tests use the demo provider and run in CI through
 
 ## Tagflow version
 
-The example needs `tagflow` `1.0.0-beta.1` or later, the first release with
-`TagflowMarkdownStream` and `TagflowMarkdownStreamView`.
+`tagflow` and `tagflow_flutter` are not on pub.dev yet, so the example takes
+both from git at the commit pinned in its `pubspec.yaml`, and the root
+`pubspec.yaml` overrides `tagflow` to the same commit.

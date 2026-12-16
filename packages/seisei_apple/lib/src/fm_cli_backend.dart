@@ -5,8 +5,10 @@ import 'dart:io';
 import 'package:seisei_apple/src/backend.dart';
 
 /// Injectable process runner used by tests.
-typedef ProcessRunner =
-    Future<ProcessResult> Function(String executable, List<String> arguments);
+typedef ProcessRunner = Future<ProcessResult> Function(
+  String executable,
+  List<String> arguments,
+);
 
 /// Backend that talks to the local `/usr/bin/fm` CLI.
 ///

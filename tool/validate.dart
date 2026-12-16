@@ -22,7 +22,7 @@ Future<void> main(List<String> args) async {
     _Check('$root/packages/seisei_openai', ['dart', 'test']),
     _Check('$root/packages/seisei_anthropic', ['dart', 'test']),
     _Check('$root/packages/seisei_generator', ['dart', 'test']),
-    _Check('$root/packages/seisei_flutter', ['flutter', 'test']),
+    _Check('$root/packages/seisei_tagflow', ['dart', 'test']),
     _Check('$root/packages/seisei_apple', ['dart', 'test']),
     _Check('$root/packages/seisei_apple_flutter', ['flutter', 'test']),
     _Check('$root/packages/seisei_android', ['dart', 'test']),

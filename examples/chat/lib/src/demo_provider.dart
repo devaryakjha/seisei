@@ -36,9 +36,9 @@ final class DemoProvider implements SeiseiProvider {
       'title': 'Ship the chat example',
       'summary': 'A small, testable plan for "${_topic(request.prompt)}".',
       'steps': [
-        'Stream the answer through TagflowMarkdownStream',
+        'Stream the answer into a tagflow MarkdownStream',
         'Validate structured output against an ObjectSchema',
-        'Render the result as Tagflow native blocks',
+        'Render the result with TagflowView',
       ],
       'minutes': 45,
     };
@@ -71,19 +71,18 @@ final class DemoProvider implements SeiseiProvider {
 ## Streaming with Seisei
 
 You asked: *${_topic(prompt)}*. This answer comes from the offline **demo
-provider** and is rendered by Tagflow as it streams.
+provider** and is rendered by tagflow as it streams.
 
-- Each chunk goes into a `TagflowMarkdownStream`.
+- `run.markdownDocument()` feeds each chunk to a `MarkdownStream`.
 - Finished blocks keep their widgets while the tail grows.
 - Switch providers with `--dart-define=SEISEI_PROVIDER=openai`.
 
 ```dart
-await for (final chunk in client.stream(request)) {
-  markdown.add(chunk.delta ?? '');
-}
+final answer = client.run(request).markdownDocument();
+TagflowView(document: answer.document);
 ```
 
-> Ask for a task card to see structured output rendered as native blocks.
+> Ask for a task card to see structured output as a tagflow document.
 ''';
   }
 

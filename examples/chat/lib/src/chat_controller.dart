@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/task_card.dart';
-import 'package:seisei_flutter/seisei_flutter.dart';
 import 'package:seisei_intents/seisei_intents.dart';
+import 'package:seisei_tagflow/seisei_tagflow.dart';
 import 'package:tagflow/tagflow.dart';
 
 /// One entry in the chat transcript.
@@ -24,14 +24,14 @@ final class AnswerMessage extends ChatMessage {
   /// Creates an answer backed by [markdown].
   AnswerMessage(this.markdown);
 
-  /// Markdown stream the answer is rendered from.
-  final TagflowMarkdownStream markdown;
+  /// Markdown stream the answer is rendered from, fed by a run.
+  final MarkdownStream markdown;
 
   /// Error that ended the stream early, if any.
   String? error;
 }
 
-/// A structured task card rendered from Tagflow native blocks.
+/// A structured task card rendered as a tagflow document.
 final class CardMessage extends ChatMessage {
   /// Creates a card message.
   CardMessage({required this.card, required this.document});
@@ -39,7 +39,7 @@ final class CardMessage extends ChatMessage {
   /// Decoded structured output.
   final TaskCard card;
 
-  /// Tagflow document built from the card's native blocks.
+  /// Tagflow document built from the card.
   final TagflowDocument document;
 
   /// Whether the add task action ran for this card.
@@ -89,32 +89,29 @@ final class ChatController extends ChangeNotifier {
   /// Streams a Markdown answer to [prompt].
   Future<void> ask(String prompt) async {
     if (_busy || prompt.trim().isEmpty) return;
-    final answer = AnswerMessage(
-      TagflowMarkdownStream(id: 'answer-${_nextId++}'),
+    final run = _client.run(
+      GenerationRequest<String>(
+        prompt: prompt,
+        capabilities: {ModelCapability.streaming},
+        privacyPolicy: privacyPolicy,
+        decode: (rawValue) => rawValue is String ? rawValue : '',
+      ),
     );
+    // The run's text streams into a tagflow document; each update patches
+    // it, so finished blocks keep their widgets while the tail grows.
+    final answer = AnswerMessage(run.markdownDocument());
+    answer.markdown.updates.listen((_) => _notify());
     _start(prompt, answer);
-
-    final request = GenerationRequest<String>(
-      prompt: prompt,
-      capabilities: {ModelCapability.streaming},
-      privacyPolicy: privacyPolicy,
-      decode: (rawValue) => rawValue is String ? rawValue : '',
-    );
     try {
-      await for (final chunk in _client.stream(request)) {
-        if (chunk.delta case final delta? when delta.isNotEmpty) {
-          answer.markdown.add(delta);
-        }
-      }
+      await run.result;
     } on Object catch (error) {
       answer.error = _describe(error);
     }
-    answer.markdown.close();
     _finish();
   }
 
-  /// Asks for a structured [TaskCard] about [prompt] and renders it as UI
-  /// blocks.
+  /// Asks for a structured [TaskCard] about [prompt] and renders it as a
+  /// tagflow document.
   Future<void> askForCard(String prompt) async {
     if (_busy || prompt.trim().isEmpty) return;
     _start(prompt, null);
@@ -132,11 +129,7 @@ final class ChatController extends ChangeNotifier {
     try {
       final response = await _client.generate(request);
       final card = response.value;
-      final id = 'card-${_nextId++}';
-      final document = const SeiseiNativeBlocks().toDocument(
-        card.toBlocks(id),
-        documentId: id,
-      );
+      final document = card.toDocument('card-${_nextId++}');
       _messages.add(CardMessage(card: card, document: document));
     } on Object catch (error) {
       _messages.add(ErrorMessage(_describe(error)));

@@ -105,8 +105,8 @@ final class RateLimitedException extends SeiseiException {
   const RateLimitedException(
     String message, {
     this.retryAfter,
-    Object? source,
-  }) : super(SeiseiErrorCode.rateLimited, message, source: source);
+    super.source,
+  }) : super(SeiseiErrorCode.rateLimited, message);
 
   /// How long the provider asked the app to wait, when it said.
   final Duration? retryAfter;

@@ -43,18 +43,17 @@ final class GenerationUsage {
 /// instead of answering, only [toolCalls]. Check [hasValue] before reading
 /// [value] on requests that declare tools.
 final class GenerationResponse<T> {
-  /// Creates a response with a decoded [value] and any [toolCalls] the model
+  /// Creates a response with a decoded [_value] and any [toolCalls] the model
   /// made alongside it.
   const GenerationResponse({
-    required T value,
+    required T this._value,
     required this.providerId,
     this.toolCalls = const [],
     this.finishReason,
     this.usage,
     this.rawValue,
     this.metadata = const {},
-  }) : _value = value,
-       hasValue = true;
+  }) : hasValue = true;
 
   /// Creates a response in which the model only called tools.
   const GenerationResponse.toolCalls({

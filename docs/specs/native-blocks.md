@@ -2,7 +2,11 @@
 
 ## Status
 
-Active since `0.3.0-dev.0` (seisei #33). Replaces the `SeiseiBlock`
+> **Superseded** by [seisei-tagflow.md](seisei-tagflow.md): Tagflow was
+> rebuilt, `seisei_flutter` is retired, and `seisei_tagflow` bridges to the
+> new document model.
+
+Was active from `0.3.0-dev.0` (seisei #33). Replaces the `SeiseiBlock`
 vocabulary described in `tagflow-adapter.md` and `ui-block-adapters.md`,
 which stays as a deprecated shim until `0.4.0`.
 

@@ -1,5 +1,6 @@
 import 'package:seisei/seisei.dart';
 import 'package:seisei_intents/seisei_intents.dart';
+import 'package:tagflow/tagflow.dart';
 
 /// A task the model suggests, returned as structured output.
 final class TaskCard {
@@ -54,47 +55,37 @@ final class TaskCard {
     };
   }
 
-  /// Converts the card into Tagflow native blocks with ids under [id].
+  /// The card as a tagflow document whose block ids start with [id].
   ///
-  /// `SeiseiNativeBlocks.toDocument` adapts them under the content policy.
-  Map<String, Object?> toBlocks(String id) {
-    Map<String, Object?> text(String suffix, String value) {
-      return {'id': '$id-$suffix', 'kind': 'text', 'text': value};
-    }
-
-    return {
-      'blocks': [
-        {
-          'id': '$id-title',
-          'kind': 'heading',
-          'attributes': {'level': 3},
-          'children': [text('title-text', title)],
-        },
-        {
-          'id': '$id-summary',
-          'kind': 'paragraph',
-          'children': [text('summary-text', summary)],
-        },
-        {
-          'id': '$id-steps',
-          'kind': 'list',
-          'attributes': {'ordered': true},
-          'children': [
+  /// The text is plain spans with no links, so there is nothing for a
+  /// content policy to remove.
+  TagflowDocument toDocument(String id) {
+    return TagflowDocument(
+      blocks: [
+        HeadingBlock(id: '$id-title', level: 3, spans: [Span(title)]),
+        ParagraphBlock(id: '$id-summary', spans: [Span(summary)]),
+        ListBlock(
+          id: '$id-steps',
+          ordered: true,
+          items: [
             for (final (index, step) in steps.indexed)
-              {
-                'id': '$id-step-$index',
-                'kind': 'listItem',
-                'children': [text('step-$index-text', step)],
-              },
+              ListItem(
+                id: '$id-step-$index',
+                children: [
+                  ParagraphBlock(
+                    id: '$id-step-$index-text',
+                    spans: [Span(step)],
+                  ),
+                ],
+              ),
           ],
-        },
-        {
-          'id': '$id-estimate',
-          'kind': 'paragraph',
-          'children': [text('estimate-text', 'About $minutes minutes')],
-        },
+        ),
+        ParagraphBlock(
+          id: '$id-estimate',
+          spans: [Span('About $minutes minutes')],
+        ),
       ],
-    };
+    );
   }
 }
 

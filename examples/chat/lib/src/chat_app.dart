@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/chat_controller.dart';
 import 'package:seisei_chat/src/task_card.dart';
 import 'package:seisei_intents/seisei_intents.dart';
 import 'package:seisei_intents_flutter/seisei_intents_flutter.dart';
-import 'package:tagflow/tagflow.dart';
+import 'package:tagflow_flutter/tagflow_flutter.dart';
 
 /// Root widget of the Seisei chat example.
 class SeiseiChatApp extends StatefulWidget {
@@ -178,24 +178,22 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _showTasks(BuildContext context) {
     final tasks = widget.controller.tasks;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        builder: (context) => ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          children: [
-            if (tasks.isEmpty)
-              const ListTile(title: Text('No tasks yet.'))
-            else
-              for (final task in tasks)
-                ListTile(
-                  leading: const Icon(Icons.task_alt),
-                  title: Text(task.title),
-                  subtitle: Text('${task.minutes} min · ${task.summary}'),
-                ),
-          ],
-        ),
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          if (tasks.isEmpty)
+            const ListTile(title: Text('No tasks yet.'))
+          else
+            for (final task in tasks)
+              ListTile(
+                leading: const Icon(Icons.task_alt),
+                title: Text(task.title),
+                subtitle: Text('${task.minutes} min · ${task.summary}'),
+              ),
+        ],
       ),
     );
   }
@@ -211,7 +209,7 @@ class _EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Text(
           'Send a prompt to stream a Markdown answer, or tap the card '
-          'button for structured output rendered as native blocks.',
+          'button for structured output rendered as a tagflow document.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
@@ -246,7 +244,7 @@ class _MessageTile extends StatelessWidget {
         final AnswerMessage answer => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TagflowMarkdownStreamView(stream: answer.markdown),
+            TagflowView(document: answer.markdown.document),
             if (answer.error case final error?)
               Text(error, style: TextStyle(color: colors.error)),
           ],
@@ -257,7 +255,7 @@ class _MessageTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Tagflow.document(card.document),
+                TagflowView(document: card.document),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.tonalIcon(

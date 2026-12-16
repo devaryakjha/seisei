@@ -53,12 +53,12 @@ jobs:
         uses: actions/checkout@v5
 
       # The oldest Flutter that ships the Dart SDK lower bound in the
-      # package pubspecs (sdk: ">=3.11.0", flutter: ">=3.41.0"). Raise them
+      # package pubspecs (sdk: ">=3.14.0", flutter: ">=3.50.0"). Raise them
       # together.
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.41.0
+          flutter-version: 3.50.0
 
       # The workspace's dev tooling (very_good_analysis, the generator's
       # analyzer and the examples) needs a newer SDK than the published
@@ -75,10 +75,10 @@ jobs:
       - name: Analyze and test
         run: |
           set -e
-          for package in seisei seisei_test seisei_openai seisei_anthropic seisei_android seisei_apple seisei_intents; do
+          for package in seisei seisei_test seisei_openai seisei_anthropic seisei_android seisei_apple seisei_intents seisei_tagflow; do
             (cd "packages/$package" && dart analyze . && dart test)
           done
-          for package in seisei_apple_flutter seisei_intents_flutter seisei_flutter; do
+          for package in seisei_apple_flutter seisei_intents_flutter; do
             (cd "packages/$package" && flutter analyze --no-fatal-infos && flutter test)
           done
 

@@ -1,5 +1,10 @@
 # Package consolidation
 
+> **Update (seisei #58):** `seisei_flutter` was retired before it was
+> published. `seisei_tagflow` returns as a pure-Dart bridge to the rebuilt
+> tagflow, rendered with `tagflow_flutter`; see
+> [specs/seisei-tagflow.md](specs/seisei-tagflow.md).
+
 Seisei `0.2.0-dev.0` merges nine Dart packages into five and adds two new
 ones, for seven published packages. Every package now shares one version, and every package uses the `very_good_analysis` lint set
 (the same set as Tagflow).
