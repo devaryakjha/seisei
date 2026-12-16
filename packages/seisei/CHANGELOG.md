@@ -1,5 +1,8 @@
 ## Unreleased
 
+- A `null` on an optional field that is not nullable now reads as absent, in
+  structured output and in tool arguments, because models often write
+  `null` for a field they leave out. New `ObjectSchema.dropAbsentNulls`.
 - **Breaking:** schemas come from the shared `kiso` package, re-exported by
   `package:seisei/seisei.dart`. `ObjectSchema` is now kiso's
   (`ObjectSchema(required: {...}, optional: {...})` of `Schema`s), and

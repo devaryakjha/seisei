@@ -77,10 +77,10 @@ CI gates.
 
 - Keep core packages provider-neutral. Apple, Flutter runtime, and renderer
   code belongs in the optional packages.
-- `seisei` depends on `kiso` as a git dependency pinned to a commit. kiso is
-  private for now, so to resolve locally put a git-ignored
-  `pubspec_overrides.yaml` at the repo root that overrides `kiso` with a
-  path to a checkout (the same file can override `tagflow`). Other packages
+- `seisei` depends on `kiso` from pub.dev. To work against a local kiso
+  checkout, put a git-ignored `pubspec_overrides.yaml` at the repo root that
+  overrides `kiso` with a path (the same file can override `tagflow`). Other
+  packages
   use kiso types through `package:seisei/seisei.dart`. Model output that
   fails its schema is a `SeiseiException` (`decodeFailed`); wire and log
   decoding throws kiso's `DecodeException`.

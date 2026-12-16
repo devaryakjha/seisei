@@ -146,4 +146,39 @@ void main() {
       );
     });
   });
+
+  test('should read null on a non-nullable optional field as absent', () {
+    final schema = ObjectSchema(
+      required: {
+        'title': const Schema.string(),
+        'items': const Schema.list(
+          ObjectSchema(optional: {'note': Schema.string()}),
+        ),
+      },
+      optional: {
+        'score': const Schema.integer(),
+        'tag': const Schema.string().nullable(),
+      },
+    );
+
+    expect(
+      schema.checkOutput({
+        'title': 'Milk',
+        'items': [
+          {'note': null},
+        ],
+        'score': null,
+        'tag': null,
+      }),
+      {
+        'title': 'Milk',
+        'items': [<String, Object?>{}],
+        'tag': null,
+      },
+    );
+    expect(
+      () => schema.checkOutput({'title': null, 'items': <Object?>[]}),
+      throwsA(isA<SeiseiException>()),
+    );
+  });
 }

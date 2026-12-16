@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:kiso/kiso.dart';
 import 'package:meta/meta.dart';
+import 'package:seisei/src/output.dart';
 
 /// What running a [Tool] can do to the world outside the model.
 ///
@@ -125,7 +126,11 @@ final class Tool<I, O> {
   /// Never throws for bad arguments or a failing handler: both come back as
   /// a [ToolResult] with [ToolResult.isError] set.
   Future<ToolResult> invoke(ToolCall call) async {
-    final errors = input?.validate(call.arguments) ?? const [];
+    final input = this.input;
+    final arguments = input == null
+        ? call.arguments
+        : input.dropAbsentNulls(call.arguments)! as Map<String, Object?>;
+    final errors = input?.validate(arguments) ?? const [];
     if (errors.isNotEmpty) {
       return ToolResult(
         callId: call.id,
@@ -140,7 +145,7 @@ final class Tool<I, O> {
       );
     }
     try {
-      final output = await _handler(_decode(call.arguments));
+      final output = await _handler(_decode(arguments));
       final encode = _encode;
       return ToolResult(
         callId: call.id,

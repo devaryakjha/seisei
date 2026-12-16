@@ -239,17 +239,17 @@ void main() {
   });
 
   test('encodes field-level unions as FoundationModels anyOf JSON', () {
-    final schema = ObjectSchema(
+    const schema = ObjectSchema(
       name: 'Contact',
       required: {
-        'value': Schema.anyOf(const [
+        'value': Schema.anyOf([
           StringSchema(),
           ObjectSchema(name: 'Address', required: {'city': StringSchema()}),
         ]),
       },
       optional: {
         'values': ListSchema(
-          Schema.anyOf(const [IntegerSchema(), BooleanSchema()]),
+          Schema.anyOf([IntegerSchema(), BooleanSchema()]),
           minItems: 1,
           maxItems: 3,
         ),

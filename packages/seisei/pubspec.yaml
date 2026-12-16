@@ -15,13 +15,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  # kiso is not on pub.dev yet; switch to a hosted version before
-  # publishing.
-  kiso:
-    # ignore: invalid_dependency
-    git:
-      url: https://github.com/karyalabs/kiso.git
-      ref: fbe2a549b0494ef7d975185d1055b1e9fa4a43de
+  kiso: ^0.1.0-dev.1
   meta: ^1.15.0
 
 dev_dependencies:
