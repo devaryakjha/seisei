@@ -33,6 +33,9 @@ packages for typed AI contracts in Flutter apps:
   Dart): `run.markdownDocument()`, `TagflowOutput` (block schema, request,
   decode under a `ContentPolicy`) and `TagflowOutputStream` for streamed
   structured output
+- `packages/seisei_kata`: kata agent sessions as Seisei tools (pure Dart):
+  `session.tools()` gives a read tool and an apply tool over the session's
+  grants
 - `packages/seisei_apple_intents`: `SeiseiAppleIntents` Swift package
 - `packages/discontinued/*`: final releases of the retired `seisei_schema`,
   `seisei_router`, `seisei_flutter_intents` and `seisei_ui` packages, and the
@@ -94,10 +97,11 @@ CI gates.
   output that fails its schema is a `SeiseiException` (`decodeFailed`);
   wire and log decoding throws kiso's `DecodeException`.
 - Only `seisei_tagflow` and the chat example may depend on `tagflow` (and
-  only the chat example on `tagflow_flutter`).
+  only the chat example on `tagflow_flutter`). Only `seisei_kata` depends
+  on `kata`.
 - `seisei` stays free of Flutter and renderer dependencies. So do
   `seisei_test`, `seisei_openai`, `seisei_apple`, `seisei_intents`,
-  `seisei_generator` and `seisei_tagflow`; `tool/check_pure_dart.dart` (run by `validate.dart`)
+  `seisei_generator`, `seisei_tagflow` and `seisei_kata`; `tool/check_pure_dart.dart` (run by `validate.dart`)
   enforces it. Flutter plugin code for a provider or bridge goes in a
   `<name>_flutter` package next to the pure-Dart core.
 - Prefer spec-driven changes: update or add a spec in `docs/specs/` for new
