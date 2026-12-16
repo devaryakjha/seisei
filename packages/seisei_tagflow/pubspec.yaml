@@ -15,10 +15,17 @@ environment:
 resolution: workspace
 
 dependencies:
-  kiso: ^0.1.0-dev.2
+  kiso:
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: main
   meta: ^1.15.0
   seisei: ^0.3.0-dev.0
-  tagflow: ^1.0.0-dev.0
+  tagflow:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow
+      ref: rebuild
 
 dev_dependencies:
   seisei_test: ^0.3.0-dev.0

@@ -19,8 +19,16 @@ dependencies:
   seisei_intents_flutter: ^0.3.0-dev.0
   seisei_openai: ^0.3.0-dev.0
   seisei_tagflow: ^0.3.0-dev.0
-  tagflow: ^1.0.0-dev.0
-  tagflow_flutter: ^1.0.0-dev.0
+  tagflow:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow
+      ref: rebuild
+  tagflow_flutter:
+    git:
+      url: https://github.com/karyalabs/tagflow.git
+      path: packages/tagflow_flutter
+      ref: rebuild
 
 dev_dependencies:
   flutter_test:

@@ -13,7 +13,8 @@
   match fails with `SeiseiException(decodeFailed)`.
 - `run.outputDocument()` and `TagflowOutputStream` turn a run's
   `OutputPatch` events into a document with a `DocumentPatch` per change.
-- Depends on `tagflow ^1.0.0-dev.0` from pub.dev, and uses its
+- Depends on tagflow's `rebuild` branch through git until release, and uses
+  its
   `decodeBlocks(assignIds: true)`, `diffBlocks` and `DocumentUpdate`.
 
 ## 0.1.0-dev.0

@@ -51,7 +51,8 @@ runs on servers and in tests too.
 
 ## Dependency
 
-`seisei_tagflow` depends on `tagflow` from pub.dev (`^1.0.0-dev.0`). Ids
+`seisei_tagflow` depends on `tagflow` through git (tagflow's `rebuild`
+branch) until a release milestone. Ids
 come from `TagflowJson.decodeBlocks(assignIds: true)` and top-level
 changes from tagflow's `diffBlocks`; updates are tagflow's `DocumentUpdate`.
 

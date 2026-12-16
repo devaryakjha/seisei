@@ -15,7 +15,10 @@ environment:
 resolution: workspace
 
 dependencies:
-  kiso: ^0.1.0-dev.2
+  kiso:
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: main
   meta: ^1.15.0
 
 dev_dependencies:

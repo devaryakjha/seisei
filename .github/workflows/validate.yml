@@ -68,8 +68,13 @@ jobs:
       - name: Resolve the published packages
         run: |
           sed -i '/packages\/seisei_generator/d;/examples\//d' pubspec.yaml
-          printf 'dependency_overrides:\n  very_good_analysis: 10.0.0\n' \
-            > pubspec_overrides.yaml
+          # pubspec_overrides.yaml replaces the root overrides, so keep the
+          # git sources of kiso and tagflow alongside the older lint set.
+          {
+            echo 'dependency_overrides:'
+            echo '  very_good_analysis: 10.0.0'
+            sed -n '/^dependency_overrides:/,$p' pubspec.yaml | tail -n +2
+          } > pubspec_overrides.yaml
           flutter pub get
 
       - name: Analyze and test
