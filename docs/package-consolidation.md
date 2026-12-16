@@ -10,8 +10,10 @@ ones, for seven published packages. Every package now shares one version, and ev
 | --- | --- | --- |
 | `seisei` | Core API, structured output schemas, provider routing | `seisei`, `seisei_schema`, `seisei_router` |
 | `seisei_test` | Fake providers and test helpers | unchanged |
-| `seisei_apple` | Apple Foundation Models provider | unchanged |
-| `seisei_intents` | App action contracts, App Intents codegen CLI, Flutter runtime bridge | `seisei_intents`, `seisei_flutter_intents` |
+| `seisei_apple` | Apple Foundation Models provider (pure Dart) | unchanged |
+| `seisei_apple_flutter` | Flutter plugin and method-channel backend for `seisei_apple` | split from `seisei_apple` |
+| `seisei_intents` | App action contracts, App Intents codegen CLI (pure Dart) | `seisei_intents` |
+| `seisei_intents_flutter` | Flutter runtime bridge and iOS/macOS plugin | `seisei_flutter_intents`, split from `seisei_intents` |
 | `seisei_flutter` | UI block contracts with Tagflow as the default renderer | `seisei_ui`, `seisei_tagflow` |
 | `seisei_openai` | OpenAI-compatible provider (OpenAI, Ollama, other compatible servers) | new |
 | `seisei_generator` | Generates schemas and decoders from annotated classes | new |
@@ -25,19 +27,17 @@ change:
 | --- | --- |
 | `package:seisei_schema/seisei_schema.dart` | `package:seisei/seisei.dart` |
 | `package:seisei_router/seisei_router.dart` | `package:seisei/seisei.dart` |
-| `package:seisei_flutter_intents/seisei_flutter_intents.dart` | `package:seisei_intents/seisei_intents.dart` |
+| `package:seisei_flutter_intents/seisei_flutter_intents.dart` | `package:seisei_intents/seisei_intents.dart` and `package:seisei_intents_flutter/seisei_intents_flutter.dart` |
 | `package:seisei_ui/seisei_ui.dart` | `package:seisei_flutter/seisei_flutter.dart` |
 | `package:seisei_tagflow/seisei_tagflow.dart` | `package:seisei_flutter/seisei_flutter.dart` |
 
 Other changes to note:
 
-- `seisei_intents` is now a Flutter plugin. Command-line tools and build
-  scripts that run on the plain Dart VM should import
-  `package:seisei_intents/codegen.dart`, which holds the action contracts and
-  the App Intents source generator without Flutter. The
-  `generate_apple_intents` executable already does this.
-- Native iOS and macOS hosts import the Swift module `seisei_intents` instead of
-  `seisei_flutter_intents`. The Swift class names
+- `seisei_intents` and `seisei_apple` are pure Dart. Their Flutter plugin
+  code lives in `seisei_intents_flutter` and `seisei_apple_flutter`, so
+  command-line tools and servers can depend on the cores without Flutter.
+- Native iOS and macOS hosts import the Swift module `seisei_intents_flutter`
+  instead of `seisei_flutter_intents`. The Swift class names
   (`SeiseiFlutterIntentsPlugin`, `SeiseiFlutterIntentsEngineHost`) and the
   method channel `dev.jha.seisei/seisei_flutter_intents` are unchanged, so
   `SeiseiAppleIntents` and existing native callers keep working.

@@ -39,7 +39,8 @@ with a "Getting started" section that ends in a working request:
 - [`seisei_openai`](packages/seisei_openai/README.md): OpenAI and any
   compatible server, including Ollama and LM Studio.
 - [`seisei_apple`](packages/seisei_apple/README.md): Apple Foundation Models
-  in a Flutter app on iOS and macOS.
+  in a Flutter app on iOS and macOS, with
+  [`seisei_apple_flutter`](packages/seisei_apple_flutter/README.md).
 - [`seisei_flutter`](packages/seisei_flutter/README.md): structured output
   rendered as Flutter widgets through Tagflow.
 - [`seisei_test`](packages/seisei_test/README.md): scripted providers for
@@ -58,13 +59,18 @@ This workspace contains:
 - `seisei_test`: deterministic mocks, fake streams, fixtures, and test utilities
 - `seisei_generator`: `build_runner` generator that derives `ObjectSchema`
   definitions and typed decoders from `@GenerateSchema` classes
-- `seisei_apple`: Apple Foundation Models provider boundary with an `fm` CLI backend for local development probes and an iOS/macOS Flutter bridge
+- `seisei_apple`: Apple Foundation Models provider boundary with an `fm` CLI
+  backend for local development probes (pure Dart)
+- `seisei_apple_flutter`: the iOS/macOS Flutter plugin and method-channel
+  backend for `seisei_apple`
 - `seisei_openai`: OpenAI-compatible chat completions provider (OpenAI, Azure
   OpenAI, OpenRouter, Ollama, LM Studio) with JSON-schema structured output,
   SSE streaming, and tool calls
 - `seisei_intents`: app-action contracts, tool-call mapping, fake bridges,
-  Apple App Intent source generation, and the Flutter method-channel runtime
-  bridge for App Intent action invocation and host-backed entity queries
+  and Apple App Intent source generation (pure Dart)
+- `seisei_intents_flutter`: the Flutter method-channel runtime bridge and
+  iOS/macOS plugin for App Intent action invocation and host-backed entity
+  queries
 - `seisei_flutter`: structured model output as Flutter widgets through
   Tagflow native blocks, with streaming patches
 

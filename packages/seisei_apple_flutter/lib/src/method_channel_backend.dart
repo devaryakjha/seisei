@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:seisei/seisei.dart';
-
-import 'package:seisei_apple/src/backend.dart';
+import 'package:seisei_apple/seisei_apple.dart';
 
 /// Backend that talks to the native Flutter plugin over a method channel.
+///
+/// Native failures surface as [AppleFoundationModelsBackendException]s, which
+/// [AppleFoundationModelsProvider] maps onto `SeiseiException`s.
 ///
 /// Streams share one event channel. Each stream has a request id, so
 /// several can run at once and cancelling one leaves the others running.
@@ -77,6 +79,8 @@ final class MethodChannelAppleFoundationModelsBackend
         'respond',
         _arguments(request, requestId),
       );
+    } on PlatformException catch (error) {
+      throw _backendException(error);
     } finally {
       finished = true;
     }
@@ -118,9 +122,25 @@ final class MethodChannelAppleFoundationModelsBackend
         'startStream',
         _arguments(request, requestId),
       );
+    } on PlatformException catch (error, stackTrace) {
+      _finish(
+        requestId,
+        error: _backendException(error),
+        stackTrace: stackTrace,
+      );
     } on Object catch (error, stackTrace) {
       _finish(requestId, error: error, stackTrace: stackTrace);
     }
+  }
+
+  static AppleFoundationModelsBackendException _backendException(
+    PlatformException error,
+  ) {
+    return AppleFoundationModelsBackendException(
+      code: error.code,
+      message: error.message,
+      details: error.details,
+    );
   }
 
   @override
@@ -173,7 +193,7 @@ final class MethodChannelAppleFoundationModelsBackend
       case 'error':
         _finish(
           requestId,
-          error: PlatformException(
+          error: AppleFoundationModelsBackendException(
             code: '${event['code'] ?? 'generation_failed'}',
             message: event['message'] as String?,
           ),

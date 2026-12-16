@@ -1,8 +1,8 @@
 /// Flutter-free App Intents manifest and Swift source generation for Seisei
 /// app actions.
 ///
-/// Use this library from command-line tools and build scripts that run on
-/// the Dart VM, where `package:flutter` is unavailable.
+/// A narrower surface than `package:seisei_intents/seisei_intents.dart` for
+/// command-line tools and build scripts.
 library;
 
 export 'src/action.dart';

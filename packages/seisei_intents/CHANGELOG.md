@@ -6,6 +6,11 @@ changes listed under it too.
 - Raise the Flutter lower bound to `3.35.0`, the oldest release that ships
   the Dart `3.9` the package needs; CI now tests that minimum.
   ([#34](https://github.com/devaryakjha/seisei/issues/34))
+- **Breaking:** this package is pure Dart again. `SeiseiFlutterIntentsRuntime`
+  and the iOS and macOS plugin (`SeiseiFlutterIntentsEngineHost`) move to
+  the new `seisei_intents_flutter` package; add it and import
+  `package:seisei_intents_flutter/seisei_intents_flutter.dart`. Native hosts
+  import the Swift module `seisei_intents_flutter`.
 - **Breaking:** `AppActionDefinition.fromJson` throws a `DecodeException`
   for an unknown `exposure` instead of widening it to `toolAndPlatform`; a
   missing `exposure` still means `toolAndPlatform`.

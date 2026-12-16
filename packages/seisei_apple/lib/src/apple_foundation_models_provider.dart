@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:seisei/seisei.dart';
 
 import 'package:seisei_apple/src/backend.dart';
@@ -121,14 +120,14 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
 
   /// Maps a backend failure onto a [SeiseiException].
   ///
-  /// Native errors arrive as a [PlatformException] whose code the plugin
-  /// derives from the FoundationModels error; the message is checked too, for
-  /// the CLI backend and older plugins.
+  /// Native errors arrive as an [AppleFoundationModelsBackendException]
+  /// whose code the plugin derives from the FoundationModels error; the
+  /// message is checked too, for the CLI backend and older plugins.
   SeiseiException _seiseiError(Object error, GenerationAbort abort) {
     if (error is SeiseiException) return error;
     if (abort.isAborted) return abort.exception;
     final (code, message) = switch (error) {
-      PlatformException(:final code, :final message) => (
+      AppleFoundationModelsBackendException(:final code, :final message) => (
         code,
         message ?? code,
       ),

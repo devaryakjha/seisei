@@ -16,10 +16,14 @@ packages for typed AI contracts in Flutter apps:
   classes (pure Dart). Its `test/models/*.g.dart` fixtures are committed; run
   `dart run build_runner build` in that package after changing the generator
   or the fixtures, and the golden test fails until they match
-- `packages/seisei_apple`: Apple Foundation Models provider (Flutter plugin)
-- `packages/seisei_intents`: app-action contracts, App Intent codegen, and the
-  Flutter App Intents runtime bridge (Flutter plugin; `lib/codegen.dart` stays
-  Flutter-free for the `generate_apple_intents` CLI)
+- `packages/seisei_apple`: Apple Foundation Models provider (pure Dart)
+- `packages/seisei_apple_flutter`: the iOS/macOS Flutter plugin and
+  method-channel backend for `seisei_apple`, with the `SeiseiAppleCore`
+  Swift package in `darwin/seisei_apple_flutter`
+- `packages/seisei_intents`: app-action contracts, tool mapping and App Intent
+  codegen, including the `generate_apple_intents` CLI (pure Dart)
+- `packages/seisei_intents_flutter`: the Flutter App Intents runtime bridge
+  and iOS/macOS plugin
 - `packages/seisei_flutter`: Tagflow native blocks for model output, with
   streaming patches (Flutter); the old `SeiseiBlock` vocabulary is a
   deprecated shim until 0.4.0
@@ -54,7 +58,7 @@ It runs `flutter pub get`, `dart format --set-exit-if-changed .`,
 `dart analyze --fatal-infos`, `tool/check_readme_snippets.dart` (which
 compiles every README Dart block marked `<!-- readme-snippet: check -->`),
 every package's tests, the CLI example, and on macOS `swift test` for
-`SeiseiAppleIntents` and the `seisei_apple` bridge core.
+`SeiseiAppleIntents` and the `seisei_apple_flutter` bridge core.
 
 The SDK floor is Dart 3.9 and Flutter 3.35. The `minimum-sdk` CI job
 analyzes and tests the published packages on Flutter 3.35.0; raise the
@@ -71,7 +75,11 @@ CI gates.
   `append-root` (`1.0.0-beta.2`). To work against a local Tagflow checkout,
   put a git-ignored `pubspec_overrides.yaml` at the repo root that
   overrides `tagflow` with a path.
-- `seisei` stays free of Flutter and renderer dependencies.
+- `seisei` stays free of Flutter and renderer dependencies. So do
+  `seisei_test`, `seisei_openai`, `seisei_apple`, `seisei_intents` and
+  `seisei_generator`; `tool/check_pure_dart.dart` (run by `validate.dart`)
+  enforces it. Flutter plugin code for a provider or bridge goes in a
+  `<name>_flutter` package next to the pure-Dart core.
 - Prefer spec-driven changes: update or add a spec in `docs/specs/` for new
   behaviour.
 - Use conventional commits, scoped when a scope fits, e.g. `feat(router): x`

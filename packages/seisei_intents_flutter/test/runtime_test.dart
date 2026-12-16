@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seisei_intents/seisei_intents.dart';
+import 'package:seisei_intents_flutter/seisei_intents_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

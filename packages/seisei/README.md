@@ -266,7 +266,7 @@ OpenAI-compatible endpoint:
 ```dart
 final router = SeiseiRouter(
   [
-    // package:seisei_apple
+    // package:seisei_apple and package:seisei_apple_flutter
     AppleFoundationModelsProvider(
       backend: MethodChannelAppleFoundationModelsBackend(),
     ),
