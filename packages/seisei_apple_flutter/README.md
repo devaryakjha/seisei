@@ -78,7 +78,7 @@ and are told apart by request id, so several widgets can stream at once and
 cancelling one leaves the others running. Native failures reach Dart as
 `AppleFoundationModelsBackendException`, which the provider maps onto
 `SeiseiException` codes; an unknown stream event type fails the stream with
-a `DecodeException`.
+a kiso `DecodeException` (a wire format mismatch).
 
 The channels are `dev.jha.seisei/seisei_apple` and
 `dev.jha.seisei/seisei_apple/stream`, unchanged from when the plugin lived in

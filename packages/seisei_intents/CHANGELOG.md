@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **Breaking:** wire decoders (`AppActionDefinition.fromJson`,
+  `AppEntityQueryInvocation.fromJson`) throw kiso's `DecodeException`, with
+  a JSON Pointer to the bad field.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
 - **Breaking:** `AppActionBridge.toolDefinitions()` and `toolHandlers()` are
   replaced by `tools()`, which returns typed Seisei `Tool`s for
   `SeiseiClient.run`.

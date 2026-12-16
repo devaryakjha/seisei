@@ -1,3 +1,12 @@
+## Unreleased
+
+- **Breaking:** structured output schemas are kiso `ObjectSchema`s. Invalid
+  replies, tool input and decoder failures throw `SeiseiException` with
+  `decodeFailed`, and streamed chunks carry `outputOps` instead of
+  `structuredPatches`.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+
 ## 0.3.0-dev.0
 
 - Add `AnthropicProvider`, a Seisei provider for the Anthropic Messages API:

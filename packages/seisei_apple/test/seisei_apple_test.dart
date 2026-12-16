@@ -92,7 +92,13 @@ void main() {
           decode: (rawValue) => rawValue,
         ),
       ),
-      throwsA(isA<DecodeException>()),
+      throwsA(
+        isA<SeiseiException>().having(
+          (e) => e.code,
+          'code',
+          SeiseiErrorCode.decodeFailed,
+        ),
+      ),
     );
   });
 
@@ -150,13 +156,12 @@ void main() {
   test('encodes Seisei object schemas as FoundationModels JSON', () {
     const schema = ObjectSchema(
       name: 'Draft',
-      fields: {
-        'count': ObjectField.integer(),
-        'published': ObjectField.boolean(),
-        'score': ObjectField.number(isRequired: false),
-        'tags': ObjectField.string(isArray: true, isRequired: false),
-        'title': ObjectField.string(),
+      required: {
+        'count': IntegerSchema(),
+        'published': BooleanSchema(),
+        'title': StringSchema(),
       },
+      optional: {'score': NumberSchema(), 'tags': ListSchema(StringSchema())},
     );
 
     final encoded = const FoundationModelsSchemaEncoder().encodeObject(schema);
@@ -175,7 +180,7 @@ void main() {
         },
         'title': {'type': 'string'},
       },
-      'x-order': ['count', 'published', 'score', 'tags', 'title'],
+      'x-order': ['count', 'published', 'title', 'score', 'tags'],
       'title': 'Draft',
     });
   });
@@ -183,29 +188,16 @@ void main() {
   test('encodes nested object schemas and verified constraints', () {
     const schema = ObjectSchema(
       name: 'Draft',
-      fields: {
-        'author': ObjectField.object(
-          schema: ObjectSchema(
-            name: 'Author',
-            fields: {
-              'name': ObjectField.string(pattern: r'^[A-Z][a-z]+$'),
-              'score': ObjectField.integer(
-                isRequired: false,
-                minimum: 0,
-                maximum: 100,
-              ),
-            },
-          ),
+      required: {
+        'author': ObjectSchema(
+          name: 'Author',
+          required: {'name': StringSchema(pattern: r'^[A-Z][a-z]+$')},
+          optional: {'score': IntegerSchema(minimum: 0, maximum: 100)},
         ),
-        'status': ObjectField.string(enumValues: ['draft', 'published']),
-        'tags': ObjectField.string(
-          isArray: true,
-          isRequired: false,
-          minItems: 1,
-          maxItems: 4,
-        ),
-        'title': ObjectField.string(),
+        'status': StringSchema(oneOf: ['draft', 'published']),
+        'title': StringSchema(),
       },
+      optional: {'tags': ListSchema(StringSchema(), minItems: 1, maxItems: 4)},
     );
 
     final encoded = const FoundationModelsSchemaEncoder().encodeObject(schema);
@@ -241,32 +233,25 @@ void main() {
         },
         'title': {'type': 'string'},
       },
-      'x-order': ['author', 'status', 'tags', 'title'],
+      'x-order': ['author', 'status', 'title', 'tags'],
       'title': 'Draft',
     });
   });
 
   test('encodes field-level unions as FoundationModels anyOf JSON', () {
-    const schema = ObjectSchema(
+    final schema = ObjectSchema(
       name: 'Contact',
-      fields: {
-        'value': ObjectField.union(
-          variants: [
-            ObjectField.string(),
-            ObjectField.object(
-              schema: ObjectSchema(
-                name: 'Address',
-                fields: {'city': ObjectField.string()},
-              ),
-            ),
-          ],
-        ),
-        'values': ObjectField.union(
-          isArray: true,
-          isRequired: false,
+      required: {
+        'value': Schema.anyOf(const [
+          StringSchema(),
+          ObjectSchema(name: 'Address', required: {'city': StringSchema()}),
+        ]),
+      },
+      optional: {
+        'values': ListSchema(
+          Schema.anyOf(const [IntegerSchema(), BooleanSchema()]),
           minItems: 1,
           maxItems: 3,
-          variants: [ObjectField.integer(), ObjectField.boolean()],
         ),
       },
     );
@@ -318,16 +303,11 @@ void main() {
   });
 
   test('encodes explicit-null unions as FoundationModels anyOf JSON', () {
-    const schema = ObjectSchema(
+    final schema = ObjectSchema(
       name: 'OptionalContact',
-      fields: {
-        'value': ObjectField.union(
-          variants: [ObjectField.string(), ObjectField.nullValue()],
-        ),
-        'values': ObjectField.union(
-          isArray: true,
-          variants: [ObjectField.integer(), ObjectField.nullValue()],
-        ),
+      required: {
+        'value': const StringSchema().nullable(),
+        'values': ListSchema(const IntegerSchema().nullable()),
       },
     );
 
@@ -366,25 +346,19 @@ void main() {
   });
 
   test('encodes discriminated unions as tagged anyOf object variants', () {
-    const schema = ObjectSchema(
+    final schema = ObjectSchema(
       name: 'MessageEnvelope',
-      fields: {
-        'message': ObjectField.discriminatedUnion(
-          discriminatorKey: 'kind',
-          variants: {
-            'note': ObjectSchema(
-              name: 'NoteMessage',
-              fields: {'text': ObjectField.string()},
-            ),
-            'task': ObjectSchema(
-              name: 'TaskMessage',
-              fields: {
-                'done': ObjectField.boolean(),
-                'title': ObjectField.string(),
-              },
-            ),
-          },
-        ),
+      required: {
+        'message': Schema.tagged('kind', const {
+          'note': ObjectSchema(
+            name: 'NoteMessage',
+            required: {'text': StringSchema()},
+          ),
+          'task': ObjectSchema(
+            name: 'TaskMessage',
+            required: {'done': BooleanSchema(), 'title': StringSchema()},
+          ),
+        }),
       },
     );
 
@@ -408,7 +382,7 @@ void main() {
         },
         'TaskMessage_task': {
           'additionalProperties': false,
-          'required': ['done', 'kind', 'title'],
+          'required': ['kind', 'done', 'title'],
           'type': 'object',
           'properties': {
             'done': {'type': 'boolean'},
@@ -418,7 +392,7 @@ void main() {
             },
             'title': {'type': 'string'},
           },
-          'x-order': ['done', 'kind', 'title'],
+          'x-order': ['kind', 'done', 'title'],
           'title': 'TaskMessage_task',
         },
         'MessageEnvelope_message_union': {
@@ -446,7 +420,10 @@ void main() {
     );
     addTearDown(() => directory.delete(recursive: true));
     const encoder = FoundationModelsSchemaEncoder();
-    const schema = ObjectSchema(name: 'Draft', requiredStringFields: {'title'});
+    const schema = ObjectSchema(
+      name: 'Draft',
+      required: {'title': StringSchema()},
+    );
 
     final file = await encoder.writeObjectFile(
       schema,
@@ -466,7 +443,7 @@ void main() {
   test('rejects dotted field paths in favor of nested object fields', () {
     const schema = ObjectSchema(
       name: 'Draft',
-      requiredStringFields: {'author.name'},
+      required: {'author.name': StringSchema()},
     );
 
     expect(
@@ -507,24 +484,22 @@ void main() {
       expect(chunks[0].rawValue, {'title': 'He'});
       expect(chunks[0].delta, isNull);
       expect(chunks[0].partialValue, 'He');
-      expect(chunks[0].structuredPatches, [
-        const StructuredPatch.add(path: ['title'], value: 'He'),
-      ]);
+      expect(chunks[0].outputOps, [ValueOp.add('/title', 'He')]);
       expect(chunks[0].value, isNull);
       expect(chunks[0].isDone, isFalse);
 
       expect(chunks[1].rawValue, {'title': 'Hello', 'count': 7});
       expect(chunks[1].delta, isNull);
       expect(chunks[1].partialValue, 'Hello');
-      expect(chunks[1].structuredPatches, [
-        const StructuredPatch.replace(path: ['title'], value: 'Hello'),
-        const StructuredPatch.add(path: ['count'], value: 7),
+      expect(chunks[1].outputOps, [
+        ValueOp.replace('/title', 'Hello'),
+        ValueOp.add('/count', 7),
       ]);
       expect(chunks[1].value, isNull);
       expect(chunks[1].isDone, isFalse);
 
       expect(chunks[2].value, 'Hello');
-      expect(chunks[2].structuredPatches, isEmpty);
+      expect(chunks[2].outputOps, isEmpty);
       expect(chunks[2].isDone, isTrue);
     },
   );
@@ -558,15 +533,13 @@ void main() {
 
     expect(chunks[0].rawValue, {'body': 'missing title'});
     expect(chunks[0].partialValue, isNull);
-    expect(chunks[0].structuredPatches, [
-      const StructuredPatch.add(path: ['body'], value: 'missing title'),
-    ]);
+    expect(chunks[0].outputOps, [ValueOp.add('/body', 'missing title')]);
     expect(chunks[0].value, isNull);
 
     expect(chunks[1].partialValue, 'Hello');
-    expect(chunks[1].structuredPatches, [
-      const StructuredPatch.remove(path: ['body']),
-      const StructuredPatch.add(path: ['title'], value: 'Hello'),
+    expect(chunks[1].outputOps, [
+      ValueOp.remove('/body'),
+      ValueOp.add('/title', 'Hello'),
     ]);
     expect(chunks[1].value, isNull);
 
@@ -810,9 +783,6 @@ final class _FakeAppleBackend implements AppleFoundationModelsBackend {
 
 const _titleSchema = ObjectSchema(
   name: 'Titled',
-  fields: {
-    'title': ObjectField.string(),
-    'count': ObjectField.integer(isRequired: false),
-    'body': ObjectField.string(isRequired: false),
-  },
+  required: {'title': StringSchema()},
+  optional: {'count': IntegerSchema(), 'body': StringSchema()},
 );

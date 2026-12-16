@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+
 ## 0.2.0-dev.0
 
 - Discontinued. ObjectSchema, ObjectField, and the schema validation helpers moved into `seisei`; this release

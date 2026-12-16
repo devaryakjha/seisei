@@ -1,6 +1,6 @@
+import 'package:kiso/kiso.dart';
 import 'package:meta/meta.dart';
 import 'package:seisei/src/error.dart';
-import 'package:seisei/src/structured_patch.dart';
 import 'package:seisei/src/tool.dart';
 
 /// Something that happened during a `Run`.
@@ -14,7 +14,8 @@ sealed class RunEvent {
 
   /// Decodes an event written by [toJson].
   ///
-  /// Throws a [DecodeException] for an unknown `type` or a missing field.
+  /// Throws a [DecodeException] for an unknown `type` or a missing field,
+  /// with a JSON Pointer into [json].
   factory RunEvent.fromJson(Map<String, Object?> json) {
     final type = json['type'];
     int step() => _read<int>(json, 'step');
@@ -22,28 +23,26 @@ sealed class RunEvent {
       'text_delta' => TextDelta(step: step(), text: _read(json, 'text')),
       'output_patch' => OutputPatch(
         step: step(),
-        patches: [
-          for (final patch in _read<List<Object?>>(json, 'patches'))
-            _patchFromJson(_map(patch)),
-        ],
+        ops: _list(json, 'ops', ValueOp.fromJson),
       ),
       'step_finished' => StepFinished(
         step: step(),
-        toolCalls: [
-          for (final call in _read<List<Object?>>(json, 'toolCalls'))
-            ToolCall.fromJson(_map(call)),
-        ],
+        toolCalls: _list(
+          json,
+          'toolCalls',
+          (call) => ToolCall.fromJson(_map(call)),
+        ),
         output: json['output'],
       ),
       'tool_requested' => ToolRequested(
         step: step(),
-        call: ToolCall.fromJson(_read(json, 'call')),
-        effect: _effect(_read(json, 'effect')),
+        call: _at('/call', () => ToolCall.fromJson(_read(json, 'call'))),
+        effect: _effect(json),
       ),
       'approval_needed' => ApprovalNeeded(
         step: step(),
-        call: ToolCall.fromJson(_read(json, 'call')),
-        effect: _effect(_read(json, 'effect')),
+        call: _at('/call', () => ToolCall.fromJson(_read(json, 'call'))),
+        effect: _effect(json),
       ),
       'approval_decided' => ApprovalDecided(
         step: step(),
@@ -53,14 +52,21 @@ sealed class RunEvent {
       ),
       'tool_finished' => ToolFinished(
         step: step(),
-        result: ToolResult.fromJson(_read(json, 'result')),
+        result: _at(
+          '/result',
+          () => ToolResult.fromJson(_read(json, 'result')),
+        ),
       ),
       'run_finished' => RunFinished(output: json['output']),
       'run_failed' => RunFailed(
-        code: _errorCode(_read(json, 'code')),
+        code: _errorCode(json),
         message: _read(json, 'message'),
       ),
-      _ => throw DecodeException('Unknown run event type.', source: type),
+      _ => throw DecodeException(
+        'Unknown run event type "$type".',
+        path: '/type',
+        source: json,
+      ),
     };
   }
 
@@ -72,10 +78,10 @@ sealed class RunEvent {
 
   @override
   bool operator ==(Object other) =>
-      other is RunEvent && _jsonEquals(other.toJson(), toJson());
+      other is RunEvent && jsonEquals(other.toJson(), toJson());
 
   @override
-  int get hashCode => toJson().toString().hashCode;
+  int get hashCode => jsonHash(toJson());
 
   @override
   String toString() => 'RunEvent(${toJson()})';
@@ -100,16 +106,16 @@ final class TextDelta extends RunEvent {
 }
 
 /// Changes to the structured output so far, so a preview can fill in while
-/// the model writes.
+/// the model writes. Apply them in order with [applyValueOps].
 final class OutputPatch extends RunEvent {
   /// Creates an output patch.
-  const OutputPatch({required this.step, required this.patches});
+  const OutputPatch({required this.step, required this.ops});
 
   /// Generation these changes belong to.
   final int step;
 
-  /// Changes, applied in order.
-  final List<StructuredPatch> patches;
+  /// Value patch ops with JSON Pointer paths, applied in order.
+  final List<ValueOp> ops;
 
   @override
   String get type => 'output_patch';
@@ -118,7 +124,7 @@ final class OutputPatch extends RunEvent {
   Map<String, Object?> toJson() => {
     'type': type,
     'step': step,
-    'patches': [for (final patch in patches) _patchToJson(patch)],
+    'ops': [for (final op in ops) op.toJson()],
   };
 }
 
@@ -318,107 +324,119 @@ final class RunLog {
 
   /// Decodes a log written by [toJson].
   ///
-  /// Throws a [DecodeException] for another format or version.
-  factory RunLog.fromJson(Map<String, Object?> json) {
-    if (json['format'] != format || json['version'] != version) {
-      throw DecodeException(
-        'Expected a $format log, version $version.',
-        source: {'format': json['format'], 'version': json['version']},
-      );
-    }
-    final body = _map(json['body']);
-    return RunLog([
-      for (final event in _read<List<Object?>>(body, 'events'))
-        RunEvent.fromJson(_map(event)),
-    ]);
-  }
+  /// Throws a [DecodeException] with [ResultCode.unsupportedVersion] for
+  /// another version, and with [ResultCode.invalid] for another format or a
+  /// bad event, with a JSON Pointer to the failing value.
+  factory RunLog.fromJson(Map<String, Object?> json) =>
+      jsonFormat.decode(json).body;
 
   /// Envelope format name.
   static const format = 'seisei.run_log';
 
-  /// Envelope format version.
-  static const version = 1;
+  /// Envelope format version. Version 2 carries [OutputPatch.ops] as value
+  /// patch ops with JSON Pointer paths.
+  static const version = 2;
+
+  /// The envelope codec behind [toJson] and [RunLog.fromJson].
+  static final JsonFormat<RunLog> jsonFormat = JsonFormat(
+    format,
+    version: version,
+    schema: const ObjectSchema(
+      required: {'events': ListSchema(ObjectSchema(allowUnknown: true))},
+    ),
+    decode: (body) {
+      final events = (body! as Map)['events']! as List<Object?>;
+      return RunLog([
+        for (var i = 0; i < events.length; i++)
+          _at(
+            '/body/events/$i',
+            () => RunEvent.fromJson(_map(events[i])),
+          ),
+      ]);
+    },
+    encode: (log) => {
+      'events': [for (final event in log.events) event.toJson()],
+    },
+  );
 
   /// Events, oldest first.
   final List<RunEvent> events;
 
   /// This log in the shared envelope: `format`, `version` and `body`.
-  Map<String, Object?> toJson() => {
-    'format': format,
-    'version': version,
-    'body': {
-      'events': [for (final event in events) event.toJson()],
-    },
-  };
+  Map<String, Object?> toJson() => jsonFormat.encode(this);
 
   @override
   bool operator ==(Object other) =>
-      other is RunLog && _jsonEquals(other.toJson(), toJson());
+      other is RunLog && jsonEquals(other.toJson(), toJson());
 
   @override
   int get hashCode => events.length;
 }
 
-Map<String, Object?> _patchToJson(StructuredPatch patch) => {
-  'op': patch.operation.name,
-  'path': patch.path,
-  if (patch.operation != StructuredPatchOperation.remove) 'value': patch.value,
-};
-
-StructuredPatch _patchFromJson(Map<String, Object?> json) {
-  final path = [
-    for (final segment in _read<List<Object?>>(json, 'path'))
-      if (segment is String || segment is int)
-        segment!
-      else
-        throw DecodeException('Bad patch path segment.', source: segment),
-  ];
-  return switch (json['op']) {
-    'add' => StructuredPatch.add(path: path, value: json['value']),
-    'replace' => StructuredPatch.replace(path: path, value: json['value']),
-    'remove' => StructuredPatch.remove(path: path),
-    final op => throw DecodeException('Unknown patch op.', source: op),
-  };
+/// Runs [decode], prefixing the path of any [DecodeException] with [path].
+T _at<T>(String path, T Function() decode) {
+  try {
+    return decode();
+  } on DecodeException catch (error) {
+    throw DecodeException(
+      error.message,
+      code: error.code,
+      path: '$path${error.path}',
+      source: error.source,
+    );
+  }
 }
 
-Effect _effect(String name) {
+List<T> _list<T>(
+  Map<String, Object?> json,
+  String key,
+  T Function(Object? item) decode,
+) {
+  final items = _read<List<Object?>>(json, key);
+  return [
+    for (var i = 0; i < items.length; i++)
+      _at('/$key/$i', () => decode(items[i])),
+  ];
+}
+
+Effect _effect(Map<String, Object?> json) {
+  final name = _read<String>(json, 'effect');
   for (final effect in Effect.values) {
     if (effect.name == name) return effect;
   }
-  throw DecodeException('Unknown tool effect.', source: name);
+  throw DecodeException(
+    'Unknown tool effect "$name".',
+    path: '/effect',
+    source: json,
+  );
 }
 
-SeiseiErrorCode _errorCode(String name) {
+SeiseiErrorCode _errorCode(Map<String, Object?> json) {
+  final name = _read<String>(json, 'code');
   for (final code in SeiseiErrorCode.values) {
     if (code.name == name) return code;
   }
-  throw DecodeException('Unknown error code.', source: name);
+  throw DecodeException(
+    'Unknown error code "$name".',
+    path: '/code',
+    source: json,
+  );
 }
 
 T _read<T>(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is T) return value;
-  throw DecodeException('Expected "$key" to be a $T.', source: json);
+  throw DecodeException(
+    'Expected "$key" to be a $T.',
+    path: '/$key',
+    source: json,
+  );
 }
 
 Map<String, Object?> _map(Object? value) {
-  if (value is Map) return value.cast<String, Object?>();
+  if (value is Map<String, Object?>) return value;
+  if (value is Map && value.keys.every((key) => key is String)) {
+    return value.cast<String, Object?>();
+  }
   throw DecodeException('Expected a JSON object.', source: value);
-}
-
-bool _jsonEquals(Object? a, Object? b) {
-  if (a is Map && b is Map) {
-    return a.length == b.length &&
-        a.keys.every(
-          (key) => b.containsKey(key) && _jsonEquals(a[key], b[key]),
-        );
-  }
-  if (a is List && b is List) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (!_jsonEquals(a[i], b[i])) return false;
-    }
-    return true;
-  }
-  return a == b;
 }

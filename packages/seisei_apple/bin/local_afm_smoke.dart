@@ -167,49 +167,42 @@ Future<void> main(List<String> args) async {
 
 const _draftSchema = ObjectSchema(
   name: 'Draft',
-  fields: {
-    'author': ObjectField.object(
-      schema: ObjectSchema(
-        name: 'Author',
-        fields: {'name': ObjectField.string()},
-      ),
-    ),
-    'count': ObjectField.integer(),
-    'published': ObjectField.boolean(),
-    'title': ObjectField.string(),
+  required: {
+    'author': ObjectSchema(name: 'Author', required: {'name': StringSchema()}),
+    'count': IntegerSchema(),
+    'published': BooleanSchema(),
+    'title': StringSchema(),
   },
 );
 
-const _discriminatedSchema = ObjectSchema(
+final _discriminatedSchema = ObjectSchema(
   name: 'MessageEnvelope',
-  fields: {
-    'message': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      variants: {
-        'note': ObjectSchema(
-          name: 'NoteMessage',
-          fields: {'text': ObjectField.string()},
-        ),
-        'task': ObjectSchema(
-          name: 'TaskMessage',
-          fields: {
-            'done': ObjectField.boolean(),
-            'title': ObjectField.string(),
-          },
-        ),
-      },
-    ),
+  required: {
+    'message': Schema.tagged('kind', const {
+      'note': ObjectSchema(
+        name: 'NoteMessage',
+        required: {'text': StringSchema()},
+      ),
+      'task': ObjectSchema(
+        name: 'TaskMessage',
+        required: {'done': BooleanSchema(), 'title': StringSchema()},
+      ),
+    }),
   },
 );
 
-const _explicitNullSchema = ObjectSchema(
+final _explicitNullSchema = ObjectSchema(
   name: 'NullableEnvelope',
-  fields: {
-    'label': ObjectField.string(),
-    'value': ObjectField.union(
-      variants: [ObjectField.string(), ObjectField.nullValue()],
-    ),
+  required: {
+    'label': const StringSchema(),
+    'value': const StringSchema().nullable(),
   },
+);
+
+Never _unexpected(String message, Object? source) => throw SeiseiException(
+  SeiseiErrorCode.decodeFailed,
+  message,
+  source: source,
 );
 
 String _decode(
@@ -227,35 +220,29 @@ String _decode(
     _ => rawValue,
   };
   if (discriminatedUnionSmoke) {
-    return _discriminatedSchema.decode(decoded, (object) {
+    return _discriminatedSchema.decodeOutput(decoded, (object) {
       final message = object['message']! as Map;
       if (message['kind'] != 'note') {
-        throw DecodeException('Expected note discriminator.', source: object);
+        _unexpected('Expected note discriminator.', object);
       }
       return message['text']! as String;
     });
   }
   if (explicitNullUnionSmoke) {
-    return _explicitNullSchema.decode(decoded, (object) {
+    return _explicitNullSchema.decodeOutput(decoded, (object) {
       if (object['value'] != null) {
-        throw DecodeException(
-          'Expected explicit null union value.',
-          source: object,
-        );
+        _unexpected('Expected explicit null union value.', object);
       }
       return object['label']! as String;
     });
   }
 
-  return _draftSchema.decode(decoded, (object) {
+  return _draftSchema.decodeOutput(decoded, (object) {
     final author = object['author']! as Map;
     if (author['name'] != 'Aria' ||
         object['count'] != 7 ||
         object['published'] != true) {
-      throw DecodeException(
-        'Expected nested author and typed schema fields.',
-        source: object,
-      );
+      _unexpected('Expected nested author and typed schema fields.', object);
     }
 
     return object['title']! as String;

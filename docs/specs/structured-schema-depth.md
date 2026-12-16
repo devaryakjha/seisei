@@ -1,5 +1,10 @@
 # Structured Schema Depth
 
+> Superseded: seisei now uses kiso's `Schema` (see `runs.md`, "Moving to
+> kiso"). `ObjectField` and `requiredStringFields` are gone; the same
+> shapes are `Schema.object`, `Schema.anyOf`, `nullable()` and
+> `Schema.tagged`. The rest of this spec is kept as history.
+
 ## Goal
 
 Extend `ObjectSchema` (formerly `seisei_schema`, now part of `seisei`) beyond flat scalar fields without coupling the core API to

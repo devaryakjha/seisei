@@ -6,9 +6,9 @@ import 'package:test/test.dart';
 
 const _schema = ObjectSchema(
   name: 'Task',
-  fields: {
-    'title': ObjectField.string(),
-    'priority': ObjectField.integer(minimum: 1, maximum: 3),
+  required: {
+    'title': StringSchema(),
+    'priority': IntegerSchema(minimum: 1, maximum: 3),
   },
 );
 
@@ -120,7 +120,7 @@ void main() {
       await expectLater(
         provider.generate(_structured()),
         throwsA(
-          isA<DecodeException>().having(
+          isA<SeiseiException>().having(
             (error) => error.source,
             'source',
             '{"title": 1}',

@@ -14,8 +14,8 @@ call mid-run, stop it, or replay it in a test, and tools were untyped maps.
   each listener, then follows live events until `RunFinished` or
   `RunFailed`. `run.result` is the decoded answer.
 - Each generation streams through `SeiseiProvider.stream`. Text arrives as
-  `TextDelta`, structured output as `OutputPatch` (value patches), and every
-  generation ends with `StepFinished` carrying its tool calls or its raw JSON
+  `TextDelta`, structured output as `OutputPatch` (kiso value patch ops),
+  and every generation ends with `StepFinished` carrying its tool calls or its raw JSON
   output.
 - For each tool call: `ToolRequested`, then `ApprovalNeeded` and
   `ApprovalDecided` when the policy asks or denies, then `ToolFinished` with
@@ -41,12 +41,15 @@ from JSON, an optional `encode` to JSON, a handler and an `Effect`: `read`,
 `run.log.toJson()` is the shared envelope:
 
 ```json
-{ "format": "seisei.run_log", "version": 1, "body": { "events": [] } }
+{ "format": "seisei.run_log", "version": 2, "body": { "events": [] } }
 ```
 
-Each event is an object with a snake_case `type`. Decoding is strict: an
-unknown format, version, event type, effect or error code throws a
-`DecodeException`.
+`RunLog.jsonFormat` is a kiso `JsonFormat`. Each event is an object with a
+snake_case `type`; an `output_patch` event carries `ops`, RFC 6902 ops with
+JSON Pointer paths (`{"op": "add", "path": "/tags/-", "value": "a"}`).
+Decoding is strict: an unknown format, event type, effect or error code
+throws kiso's `DecodeException` (`invalid`) with a JSON Pointer to the bad
+value, and any version but 2 throws it with `unsupported_version`.
 
 `seisei_test`'s `replayRun(log, start)` runs a new run against a
 `ReplayProvider` that answers step `n` with step `n` of the log, and answers
@@ -55,7 +58,10 @@ tool code against a recorded model.
 
 ## Moving to kiso
 
-Schemas, value patches, the envelope and result codes move to the shared
-`kiso` package once it lands. Then `OutputPatch` carries kiso value
-operations with JSON Pointer paths, and the log uses kiso's envelope codec.
-The log version bumps to 2 at that point.
+Done. Schemas (`Schema`, `ObjectSchema`, `SchemaError`), value patches
+(`ValueOp`, `diffJson`, `applyValueOps`), the envelope codec and
+`DecodeException` come from the shared `kiso` package and are re-exported by
+`package:seisei/seisei.dart`. `OutputPatch` carries `ValueOp`s, the log is a
+`JsonFormat` at version 2, and version 1 logs (unreleased) are not read.
+Model output that fails its schema is still a `SeiseiException` with
+`decodeFailed`; only wire and log decoding throws `DecodeException`.

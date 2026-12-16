@@ -1,3 +1,4 @@
+import 'package:kiso/kiso.dart';
 import 'package:seisei/src/capability.dart';
 import 'package:seisei/src/error.dart';
 import 'package:seisei/src/message.dart';
@@ -5,7 +6,6 @@ import 'package:seisei/src/provider.dart';
 import 'package:seisei/src/request.dart';
 import 'package:seisei/src/response.dart';
 import 'package:seisei/src/run.dart';
-import 'package:seisei/src/schema.dart';
 import 'package:seisei/src/tool.dart';
 
 /// Provider-backed entrypoint for typed Seisei generation.

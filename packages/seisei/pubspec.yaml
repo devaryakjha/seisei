@@ -11,10 +11,17 @@ topics:
   - structured-output
 
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 resolution: workspace
 
 dependencies:
+  # kiso is not on pub.dev yet; switch to a hosted version before
+  # publishing.
+  kiso:
+    # ignore: invalid_dependency
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: 2d6993ec4c43aaa28f54fafba036baab0bf542fa
   meta: ^1.15.0
 
 dev_dependencies:

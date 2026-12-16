@@ -1,4 +1,4 @@
-/// Generates Seisei `ObjectSchema` definitions and typed decoders from
+/// Generates kiso `ObjectSchema` definitions and typed decoders from
 /// classes annotated with `GenerateSchema`.
 library;
 

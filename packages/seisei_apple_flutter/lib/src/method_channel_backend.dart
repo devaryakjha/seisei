@@ -205,6 +205,7 @@ final class MethodChannelAppleFoundationModelsBackend
           requestId,
           error: DecodeException(
             'Unknown native stream event type "${event['type']}".',
+            path: '/type',
             source: event,
           ),
         );

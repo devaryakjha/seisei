@@ -8,7 +8,9 @@ Seisei is a Dart pub workspace (root `pubspec.yaml`) of Dart and Flutter
 packages for typed AI contracts in Flutter apps:
 
 - `packages/seisei`: core API, `SeiseiClient`, provider contracts, tools,
-  structured output schemas, provider routing (pure Dart)
+  runs, provider routing (pure Dart). Schemas, value patches, envelopes and
+  `DecodeException` come from the shared `kiso` package, which
+  `package:seisei/seisei.dart` re-exports
 - `packages/seisei_test`: deterministic fakes and test utilities (pure Dart)
 - `packages/seisei_openai`: OpenAI-compatible HTTP provider (pure Dart; tests
   use a local fake server, never the network)
@@ -44,7 +46,8 @@ Specs live in `docs/specs/`, architecture notes in `docs/architecture/`.
 
 - Flutter is pinned in `.fvmrc` (shared with Tagflow); CI reads the same file.
   Use `fvm` or install that exact version.
-- Dart SDK constraint for every package is `>=3.9.0 <4.0.0`.
+- Dart SDK constraint for every package is `>=3.11.0 <4.0.0`, and
+  `flutter: ">=3.41.0"` for Flutter packages (kiso needs Dart 3.11).
 - Every package shares one version; bump them together.
 - Lints come from `very_good_analysis` (same set as Tagflow) via the root
   `analysis_options.yaml`.
@@ -63,8 +66,9 @@ compiles every README Dart block marked `<!-- readme-snippet: check -->`),
 every package's tests, the CLI example, and on macOS `swift test` for
 `SeiseiAppleIntents` and the `seisei_apple_flutter` bridge core.
 
-The SDK floor is Dart 3.9 and Flutter 3.35. The `minimum-sdk` CI job
-analyzes and tests the published packages on Flutter 3.35.0; raise the
+The SDK floor is Dart 3.11 and Flutter 3.41 (the first Flutter with Dart
+3.11.0). The `minimum-sdk` CI job analyzes and tests the published packages
+on Flutter 3.41.0; raise the
 pubspec bounds and that job together. Apple-only smoke flags
 (`--local-afm`, `--local-pcc`, ...) and `--local-ollama` are local checks, not
 CI gates.
@@ -73,6 +77,13 @@ CI gates.
 
 - Keep core packages provider-neutral. Apple, Flutter runtime, and renderer
   code belongs in the optional packages.
+- `seisei` depends on `kiso` as a git dependency pinned to a commit. kiso is
+  private for now, so to resolve locally put a git-ignored
+  `pubspec_overrides.yaml` at the repo root that overrides `kiso` with a
+  path to a checkout (the same file can override `tagflow`). Other packages
+  use kiso types through `package:seisei/seisei.dart`. Model output that
+  fails its schema is a `SeiseiException` (`decodeFailed`); wire and log
+  decoding throws kiso's `DecodeException`.
 - Only `seisei_flutter` (and the chat example) may depend on `tagflow`.
   It needs the Tagflow release with native inline semantics and
   `append-root` (`1.0.0-beta.2`). To work against a local Tagflow checkout,

@@ -1,5 +1,9 @@
 ## Unreleased
 
+- **Breaking:** `ReplayProvider` replays `OutputPatch.ops` as
+  `GenerationChunk.outputOps`.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
 - Add `ReplayProvider` and `replayRun`, which replay a saved `RunLog` with
   no model and no network.
 

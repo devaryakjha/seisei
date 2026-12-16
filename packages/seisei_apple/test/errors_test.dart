@@ -110,13 +110,13 @@ void main() {
       expect(chunks.single.delta, 'Hel');
     });
 
-    test('should wrap decoder errors in a decode exception', () async {
+    test('should wrap decoder errors as decodeFailed', () async {
       final provider = _provider(_ScriptedBackend());
       await expectLater(
         provider.generate(
           _request(decode: (raw) => throw ArgumentError('bad value')),
         ),
-        throwsA(isA<DecodeException>()),
+        throwsSeiseiError(SeiseiErrorCode.decodeFailed),
       );
     });
 

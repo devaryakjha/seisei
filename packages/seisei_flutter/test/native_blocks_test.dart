@@ -154,15 +154,19 @@ void main() {
 
   group('schema', () {
     ObjectSchema blockAt(ObjectSchema schema, int depth) {
-      var block = schema.fields['blocks']!.objectSchema!;
+      var block = (schema.required['blocks']! as ListSchema).items;
       for (var i = 1; i < depth; i++) {
-        block = block.fields['children']!.objectSchema!;
+        final children = (block as ObjectSchema).optional['children'];
+        block = (children! as ListSchema).items;
       }
-      return block;
+      return block as ObjectSchema;
     }
 
+    List<String> kindsOf(ObjectSchema block) =>
+        (block.required['kind']! as StringSchema).oneOf;
+
     test('should list every kind except custom by default', () {
-      final kinds = blockAt(blocks.schema, 1).fields['kind']!.enumValues;
+      final kinds = kindsOf(blockAt(blocks.schema, 1));
       expect(kinds, [
         for (final kind in TagflowNativeBlockKind.values)
           if (kind != TagflowNativeBlockKind.custom) kind.name,
@@ -178,17 +182,20 @@ void main() {
         },
       );
       final block = blockAt(textOnly.schema, 1);
-      expect(block.fields['kind']!.enumValues, ['paragraph', 'text', 'custom']);
+      expect(kindsOf(block), ['paragraph', 'text', 'custom']);
       expect(
-        block.fields['attributes']!.objectSchema!.fields.keys,
+        (block.optional['attributes']! as ObjectSchema).optional.keys,
         unorderedEquals(['semantics', 'type']),
       );
     });
 
     test('should stop nesting at maxDepth', () {
       const shallow = SeiseiNativeBlocks(maxDepth: 2);
-      expect(blockAt(shallow.schema, 1).fields, contains('children'));
-      expect(blockAt(shallow.schema, 2).fields, isNot(contains('children')));
+      expect(blockAt(shallow.schema, 1).optional, contains('children'));
+      expect(
+        blockAt(shallow.schema, 2).optional,
+        isNot(contains('children')),
+      );
     });
 
     test('should accept a reply with every kind', () {
@@ -446,6 +453,19 @@ void main() {
       });
       expect(patches, hasLength(1));
       expect(stream.document.children.map((node) => node.id), ['p1']);
+    });
+
+    test('should apply streamed output ops', () {
+      final stream = SeiseiNativeBlockStream(documentId: 'doc')
+        ..addOps([
+          ValueOp.add('/blocks', [_paragraph('p1', 'a')]),
+        ])
+        ..addOps([ValueOp.add('/blocks/-', _paragraph('p2', 'b'))]);
+      expect(stream.document.children.map((node) => node.id), ['p1', 'p2']);
+      expect(
+        () => stream.addOps([ValueOp.remove('/missing')]),
+        throwsFormatException,
+      );
     });
 
     test('should apply the final reply strictly on close', () {

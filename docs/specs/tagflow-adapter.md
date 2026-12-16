@@ -73,7 +73,7 @@ Tagflow-only fields on `SeiseiBlock`.
 
 `packages/seisei_flutter` is a Flutter package with:
 
-- `sdk: ">=3.9.0 <4.0.0"` to match Tagflow
+- `sdk: ">=3.11.0 <4.0.0"`, the floor kiso needs
 - a direct `tagflow: ^1.0.0-beta.0` dependency
 - the renderer-neutral block contracts in the same package
 - a `SeiseiTagflowAdapter` that implements

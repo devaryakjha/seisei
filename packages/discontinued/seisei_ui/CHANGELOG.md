@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+
 ## 0.2.0-dev.0
 
 - Discontinued. The UI block, schema, validation, and adapter contracts moved into `seisei_flutter`; this release

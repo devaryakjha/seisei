@@ -249,8 +249,8 @@ final class Run<T> {
         text.write(delta);
         _emit(TextDelta(step: step, text: delta));
       }
-      if (chunk.structuredPatches.isNotEmpty) {
-        _emit(OutputPatch(step: step, patches: chunk.structuredPatches));
+      if (chunk.outputOps.isNotEmpty) {
+        _emit(OutputPatch(step: step, ops: chunk.outputOps));
       }
       if (chunk.isDone) {
         toolCalls = chunk.toolCalls;

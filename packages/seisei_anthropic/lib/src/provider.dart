@@ -251,10 +251,10 @@ final class AnthropicProvider implements SeiseiProvider {
           if (builder == null || delta is! Map) continue;
           final text = builder.add(delta);
           if (text == null || text.isEmpty) continue;
-          var patches = const <StructuredPatch>[];
+          var ops = const <ValueOp>[];
           T? partialValue;
           if (parser?.add(text) case final snapshot?) {
-            patches = diffStructuredValues(
+            ops = diffJson(
               previousSnapshot ?? _emptySnapshotFor(snapshot),
               snapshot,
             );
@@ -265,7 +265,7 @@ final class AnthropicProvider implements SeiseiProvider {
             providerId: id,
             delta: text,
             partialValue: partialValue,
-            structuredPatches: patches,
+            outputOps: ops,
             rawValue: event,
           );
         case 'message_delta':
@@ -591,18 +591,14 @@ final class AnthropicProvider implements SeiseiProvider {
       try {
         parsed = jsonDecode(message.text ?? '');
       } on FormatException catch (error) {
-        throw DecodeException(
-          'The ${schema.name} response is not valid JSON: ${error.message}',
+        throw SeiseiException(
+          SeiseiErrorCode.decodeFailed,
+          'The ${schema.name ?? 'structured'} response is not valid JSON: '
+          '${error.message}',
           source: message.text,
         );
       }
-      final errors = schema.validate(parsed);
-      if (errors.isNotEmpty) {
-        throw DecodeException(
-          errors.map((error) => '${error.path}: ${error.code}').join(', '),
-          source: parsed,
-        );
-      }
+      schema.checkOutput(parsed);
       return request.decode(parsed);
     } on SeiseiException catch (error) {
       if (finishReason == FinishReason.length &&
@@ -616,7 +612,8 @@ final class AnthropicProvider implements SeiseiProvider {
       }
       rethrow;
     } on Object catch (error) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'The response decoder failed: $error',
         source: error,
       );
@@ -743,14 +740,16 @@ final class _BlockBuilder {
         try {
           input = jsonDecode(source);
         } on FormatException catch (error) {
-          throw DecodeException(
+          throw SeiseiException(
+            SeiseiErrorCode.decodeFailed,
             'Input for tool "${_block['name']}" is not valid JSON: '
             '${error.message}',
             source: source,
           );
         }
         if (input is! Map) {
-          throw DecodeException(
+          throw SeiseiException(
+            SeiseiErrorCode.decodeFailed,
             'Input for tool "${_block['name']}" is not a JSON object.',
             source: source,
           );

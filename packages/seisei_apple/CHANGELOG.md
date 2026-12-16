@@ -1,3 +1,17 @@
+## Unreleased
+
+- **Breaking:** `FoundationModelsSchemaEncoder` encodes kiso
+  `ObjectSchema`s: `anyOf` and `nullable()` unions, tagged unions (the tag
+  comes first in `required` and `x-order`) and lists of any shape.
+  Properties keep their declared order, required fields first, instead of
+  being sorted; nested objects still need a `name`, and `Schema.json` is
+  rejected.
+- **Breaking:** invalid replies and decoder failures throw `SeiseiException`
+  with `decodeFailed`, and streamed chunks carry `outputOps` instead of
+  `structuredPatches`.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0`, the floor of the
+  shared `kiso` package.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

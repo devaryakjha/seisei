@@ -145,12 +145,13 @@ Proposed approach for the first version:
    and put it in a `SystemInstruction` (nano-v3+) or a prompt preamble
    (nano-v2), asking for one JSON object and nothing else.
 2. Parse the model's text as JSON, then validate it with
-   `ObjectSchema.validate` before calling `request.decode`.
+   the `ObjectSchema` before calling `request.decode`.
 3. On a parse or validation failure, retry once with the validation errors
-   appended. A second failure throws `DecodeException` with the raw text.
+   appended. A second failure throws `SeiseiException(decodeFailed)` with the raw
+   text.
 4. While streaming, emit text deltas and, when a prefix parses as a JSON
    object that decodes, a `partialValue`. Reuse the snapshot diffing that
-   `seisei_apple` already uses for `structuredPatches`.
+   `seisei_apple` already uses for `outputOps`.
 
 This gives "best effort, always validated" structured output: wrong shapes are
 caught, but the model is not constrained while decoding. The README and

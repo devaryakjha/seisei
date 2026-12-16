@@ -33,6 +33,7 @@ extension _AppActionExposureWire on AppActionExposure {
       _ => throw DecodeException(
         'Unknown app action exposure "$value". Expected toolOnly, '
         'platformOnly, or toolAndPlatform.',
+        path: '/exposure',
         source: value,
       ),
     };
@@ -143,6 +144,7 @@ Effect _effectFromWire(Object? value) {
   }
   throw DecodeException(
     'Unknown app action effect "$value". Expected read, write, or external.',
+    path: '/effect',
     source: value,
   );
 }
@@ -269,6 +271,7 @@ extension _AppEntityQueryModeWire on AppEntityQueryMode {
       _ => throw DecodeException(
         'Unknown app entity query mode "$value". Expected identifiers, '
         'suggested, or search.',
+        path: '/mode',
         source: value,
       ),
     };

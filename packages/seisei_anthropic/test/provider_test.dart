@@ -68,10 +68,8 @@ void main() {
   test('should request and validate structured output', () async {
     const schema = ObjectSchema(
       name: 'Draft',
-      fields: {
-        'title': ObjectField.string(),
-        'tags': ObjectField.string(isArray: true, isRequired: false),
-      },
+      required: {'title': StringSchema()},
+      optional: {'tags': ListSchema(StringSchema())},
     );
     server.enqueue(
       FakeReply.json(

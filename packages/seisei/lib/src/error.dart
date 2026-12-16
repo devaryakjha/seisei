@@ -11,7 +11,8 @@ enum SeiseiErrorCode {
   /// The privacy policy rejected every candidate provider.
   privacyPolicyRejected,
 
-  /// The provider output could not be decoded into the requested type.
+  /// The model output did not match the request's schema or could not be
+  /// decoded into the requested type.
   decodeFailed,
 
   /// A run reached its step limit while the model was still calling tools.
@@ -96,13 +97,6 @@ final class PrivacyPolicyRejectedException extends SeiseiException {
 
   /// Provider that could not satisfy the policy.
   final String providerId;
-}
-
-/// Thrown when raw provider data cannot decode into the requested type.
-final class DecodeException extends SeiseiException {
-  /// Creates a decode exception.
-  const DecodeException(String message, {super.source})
-    : super(SeiseiErrorCode.decodeFailed, message);
 }
 
 /// Thrown when a provider rate limits the app.

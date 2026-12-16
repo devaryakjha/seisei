@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 const _schema = ObjectSchema(
   name: 'Draft',
-  fields: {'title': ObjectField.string()},
+  required: {'title': StringSchema()},
 );
 
 void main() {
@@ -108,7 +108,13 @@ void main() {
       expect(request.decode({'title': 'Hi'}), 'Hi');
       expect(
         () => request.decode('not an object'),
-        throwsA(isA<DecodeException>()),
+        throwsA(
+          isA<SeiseiException>().having(
+            (e) => e.code,
+            'code',
+            SeiseiErrorCode.decodeFailed,
+          ),
+        ),
       );
     });
   });

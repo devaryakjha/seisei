@@ -123,7 +123,7 @@ final class GeminiNanoProvider implements SeiseiProvider {
         Map<String, Object?> parsed;
         try {
           parsed = output.parse(text);
-        } on DecodeException catch (error) {
+        } on SeiseiException catch (error) {
           final retry = output.retryPreamble(text, error.message);
           parsed = output.parse(await _generate(request, retry, abort));
         }
@@ -259,7 +259,8 @@ final class GeminiNanoProvider implements SeiseiProvider {
     } on SeiseiException {
       rethrow;
     } on Object catch (error) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'The response decoder failed: $error',
         source: error,
       );

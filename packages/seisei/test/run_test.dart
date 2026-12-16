@@ -4,7 +4,7 @@ import 'package:seisei/seisei.dart';
 import 'package:seisei_test/seisei_test.dart';
 import 'package:test/test.dart';
 
-const _city = ObjectSchema(name: 'City', requiredStringFields: {'city'});
+const _city = ObjectSchema(name: 'City', required: {'city': StringSchema()});
 
 final _weather = Tool<String, String>(
   name: 'weather',
@@ -162,11 +162,26 @@ void main() {
     ).run(_request(), tools: [_weather]);
     await run.result;
 
-    final json = jsonDecode(jsonEncode(run.log.toJson()));
-    expect(RunLog.fromJson(json as Map<String, Object?>), run.log);
+    final log = RunLog([
+      ...run.log.events,
+      OutputPatch(step: 2, ops: [ValueOp.add('/tags/-', 'a/b')]),
+    ]);
+    final json = jsonDecode(jsonEncode(log.toJson())) as Map<String, Object?>;
+    expect(json['version'], 2);
+    expect(RunLog.fromJson(json), log);
+    expect(
+      () => RunLog.fromJson({...json, 'version': 1}),
+      throwsA(
+        isA<DecodeException>().having(
+          (e) => e.code,
+          'code',
+          ResultCode.unsupportedVersion,
+        ),
+      ),
+    );
     expect(
       () => RunEvent.fromJson(const {'type': 'surprise'}),
-      throwsA(isA<DecodeException>()),
+      throwsA(isA<DecodeException>().having((e) => e.path, 'path', '/type')),
     );
   });
 }

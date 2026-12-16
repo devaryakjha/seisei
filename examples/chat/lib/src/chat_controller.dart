@@ -126,7 +126,8 @@ final class ChatController extends ChangeNotifier {
           'Request: $prompt',
       privacyPolicy: privacyPolicy,
       schema: TaskCard.schema,
-      decode: (rawValue) => TaskCard.schema.decode(rawValue, TaskCard.fromJson),
+      decode: (rawValue) =>
+          TaskCard.schema.decodeOutput(rawValue, TaskCard.fromJson),
     );
     try {
       final response = await _client.generate(request);
@@ -145,10 +146,10 @@ final class ChatController extends ChangeNotifier {
 
   /// Handles [addTaskAction] invocations from the UI or the platform.
   Future<AppActionResult> handleAddTask(AppActionInvocation invocation) async {
-    final card = TaskCard.schema.decode(
-      invocation.arguments,
-      TaskCard.fromJson,
-    );
+    // Arguments come from the platform or a model's tool call: check them
+    // strictly before decoding.
+    TaskCard.schema.check(invocation.arguments);
+    final card = TaskCard.fromJson(invocation.arguments);
     _tasks.add(card);
     _notify();
     return AppActionResult(value: {'taskCount': _tasks.length});

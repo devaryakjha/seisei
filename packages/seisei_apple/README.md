@@ -81,8 +81,8 @@ FoundationModels schema file for `fm --schema`) and expects
 real streaming chunks arrive and that Seisei emits a terminal value. For
 schema-backed streams, safe intermediate structured snapshots are also decoded
 into `GenerationChunk.partialValue` while raw snapshots remain available in
-`GenerationChunk.rawValue`; changed structured paths are exposed through
-`GenerationChunk.structuredPatches`.
+`GenerationChunk.rawValue`; changed structured paths are exposed as value patch ops through
+`GenerationChunk.outputOps`.
 
 ### Private Cloud Compute
 
@@ -109,19 +109,12 @@ the request, and validates the reply against the schema before decoding:
 ```dart
 const schema = ObjectSchema(
   name: 'Draft',
-  fields: {
-    'author': ObjectField.object(
-      schema: ObjectSchema(
-        name: 'Author',
-        fields: {
-          'name': ObjectField.string(),
-        },
-      ),
-    ),
-    'count': ObjectField.integer(minimum: 0, maximum: 10),
-    'published': ObjectField.boolean(),
-    'status': ObjectField.string(enumValues: ['draft', 'published']),
-    'title': ObjectField.string(),
+  required: {
+    'author': ObjectSchema(name: 'Author', required: {'name': StringSchema()}),
+    'count': IntegerSchema(minimum: 0, maximum: 10),
+    'published': BooleanSchema(),
+    'status': StringSchema(oneOf: ['draft', 'published']),
+    'title': StringSchema(),
   },
 );
 final provider = AppleFoundationModelsProvider(
@@ -134,7 +127,7 @@ final response = await SeiseiClient(provider: provider).generate(
     instructions: 'Keep titles under five words.',
     options: const GenerationOptions(temperature: 0.2),
     decode: (rawValue) {
-      final object = schema.decode(rawValue, (value) => value);
+      final object = schema.checkOutput(rawValue);
       return object['title']! as String;
     },
   ),
@@ -185,8 +178,8 @@ with `unsupportedCapability`.
 
 Schema-backed streams preserve raw intermediate structured snapshots and decode
 safe partial snapshots into `GenerationChunk.partialValue`. They also derive
-path-level `GenerationChunk.structuredPatches` from consecutive structured
-snapshots when the backend emits snapshot objects.
+`GenerationChunk.outputOps` (kiso `ValueOp`s with JSON Pointer paths) from
+consecutive structured snapshots when the backend emits snapshot objects.
 `FoundationModelsSchemaEncoder` covers verified generic `ObjectSchema` features:
 nested objects, string enums, field-level `anyOf` unions, discriminated object
 unions, explicit null union variants, numeric ranges, string patterns, arrays,

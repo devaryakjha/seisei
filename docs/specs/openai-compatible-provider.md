@@ -67,13 +67,13 @@ deprecated, read only when the typed field is unset, and removed in
 - Unions map to `anyOf`. Discriminated unions map to `anyOf` of objects whose
   discriminator field is a single-value string `enum`.
 - In strict mode every property is required and optional fields that do not
-  already accept null become `anyOf: [field, {type: null}]`. Seisei
-  validation treats `null` optional fields as absent, so strict output still
-  validates against the original schema.
+  already accept null become `anyOf: [field, {type: null}]`. The reply is
+  checked against `OpenAiJsonSchemaEncoder.outputSchema`, the original schema
+  with optional fields that also accept `null`.
 
-The reply is parsed as JSON, validated with `ObjectSchema.validate`, and then
-passed to `GenerationRequest.decode`. Parse or validation failures throw
-`DecodeException`. Without a schema the decoder receives the reply text.
+The reply is parsed as JSON, validated against the schema, and then passed
+to `GenerationRequest.decode`. Parse or validation failures throw
+`SeiseiException(decodeFailed)`. Without a schema the decoder receives the reply text.
 
 ## Streaming
 
@@ -84,7 +84,7 @@ the end of the body.
 - With a response schema, a per-stream parser consumes each new delta
   (open strings and containers are closed; trailing keys, commas, and partial
   literals are dropped). Changes since the last snapshot become
-  `structuredPatches` via `diffStructuredValues`, and `partialValue` is set
+  `outputOps` via kiso's `diffJson`, and `partialValue` is set
   when the snapshot decodes. An unfinished key or pending value keeps
   earlier fields visible regardless of length. Snapshot maps and lists
   are read-only and may share closed subtrees across chunks. Decoders
@@ -113,7 +113,7 @@ validation runs.
 | Unreachable server | `SeiseiException(providerUnavailable)` |
 | Non-2xx status | `SeiseiException(providerUnavailable)` with the status and the server's error message |
 | Malformed response JSON | `SeiseiException(decodeFailed)` |
-| Invalid structured reply or tool arguments | `DecodeException` |
+| Invalid structured reply or tool arguments | `SeiseiException(decodeFailed)` |
 
 `providerUnavailable` lets `SeiseiRouter` fall back to the next provider.
 

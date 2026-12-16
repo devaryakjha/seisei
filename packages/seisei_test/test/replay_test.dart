@@ -4,7 +4,7 @@ import 'package:seisei/seisei.dart';
 import 'package:seisei_test/seisei_test.dart';
 import 'package:test/test.dart';
 
-const _note = ObjectSchema(name: 'Note', requiredStringFields: {'text'});
+const _note = ObjectSchema(name: 'Note', required: {'text': StringSchema()});
 
 void main() {
   test('should replay a recorded run with no model', () async {

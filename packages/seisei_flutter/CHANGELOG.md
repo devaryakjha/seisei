@@ -1,3 +1,14 @@
+## Unreleased
+
+- **Breaking:** `SeiseiNativeBlocks.schema` is a kiso `ObjectSchema`. It
+  now lists the container `display` attribute and, like every kiso object,
+  rejects attributes it does not list.
+- Add `SeiseiNativeBlockStream.addOps`, which applies `ValueOp`s (a chunk's
+  `outputOps` or a run's `OutputPatch.ops`) to the last snapshot.
+- **Breaking:** the Dart SDK lower bound is now `3.11.0` and the Flutter
+  lower bound `3.41.0`, the first Flutter release with Dart 3.11, the floor
+  of the shared `kiso` package.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

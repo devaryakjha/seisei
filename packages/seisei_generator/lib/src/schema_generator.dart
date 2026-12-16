@@ -18,7 +18,7 @@ const _schemaVariantChecker = TypeChecker.typeNamed(
   inPackage: 'seisei',
 );
 
-/// Generates `ObjectSchema` definitions and typed decoders for classes
+/// Generates kiso `ObjectSchema` definitions and typed decoders for classes
 /// annotated with `GenerateSchema`.
 ///
 /// Every generated declaration is private to the annotated library:
@@ -128,17 +128,24 @@ void _writeObject(StringBuffer buffer, ClassElement element, _Context context) {
   }
 
   buffer
-    ..writeln('const _\$${className}Schema = ObjectSchema(')
+    ..writeln('final _\$${className}Schema = ObjectSchema(')
     ..writeln('  name: ${_literal(schemaName)},');
   if (description != null) {
     buffer.writeln('  description: ${_literal(description)},');
   }
-  buffer.writeln('  fields: {');
-  for (final field in fields) {
-    buffer.writeln('    ${_literal(field.key)}: ${field.schemaExpression},');
+  for (final required in [true, false]) {
+    final group = [
+      for (final field in fields)
+        if (field.isRequired == required) field,
+    ];
+    if (group.isEmpty) continue;
+    buffer.writeln('  ${required ? 'required' : 'optional'}: {');
+    for (final field in group) {
+      buffer.writeln('    ${_literal(field.key)}: ${field.schemaExpression},');
+    }
+    buffer.writeln('  },');
   }
   buffer
-    ..writeln('  },')
     ..writeln(');')
     ..writeln()
     ..writeln(
@@ -187,7 +194,7 @@ void _writeUnion(StringBuffer buffer, ClassElement element, _Context context) {
     values[value] = variant;
   }
 
-  buffer.writeln('const _\$${className}Variants = <String, ObjectSchema>{');
+  buffer.writeln('final _\$${className}Variants = <String, ObjectSchema>{');
   for (final entry in values.entries) {
     buffer.writeln(
       '  ${_literal(entry.key)}: _\$${_name(entry.value)}Schema,',
@@ -207,7 +214,8 @@ void _writeUnion(StringBuffer buffer, ClassElement element, _Context context) {
     );
   }
   buffer
-    ..writeln('      final value => throw DecodeException(')
+    ..writeln('      final value => throw SeiseiException(')
+    ..writeln('        SeiseiErrorCode.decodeFailed,')
     ..writeln(
       "        'Unknown ${_escape(className)} discriminator: \$value.',",
     )
@@ -221,12 +229,14 @@ final class _Field {
   const _Field({
     required this.parameter,
     required this.key,
+    required this.isRequired,
     required this.schemaExpression,
     required this.decodeExpression,
   });
 
   final FormalParameterElement parameter;
   final String key;
+  final bool isRequired;
   final String schemaExpression;
   final String decodeExpression;
 }
@@ -268,16 +278,24 @@ _Field _resolveField(
   final constraints = _Constraints.read(annotation)
     ..check(shape, isArray: isArray, element: parameter);
 
-  final arguments = <String>[
-    ...shape.schemaArguments,
-    if (!isRequired) 'isRequired: false',
-    if (isArray) 'isArray: true',
+  final describe = [
     if (description != null) 'description: ${_literal(description)}',
-    ...constraints.arguments,
   ];
-  final schemaExpression = arguments.isEmpty
-      ? '${shape.constructor}()'
-      : '${shape.constructor}(${arguments.join(', ')})';
+  var schemaExpression = shape.schema([
+    ...constraints.itemArguments,
+    if (!isArray) ...describe,
+  ]);
+  if (isArray) {
+    final arguments = [
+      schemaExpression,
+      ...constraints.listArguments,
+      ...describe,
+    ];
+    schemaExpression = 'ListSchema(${arguments.join(', ')})';
+  }
+  if (isNullable) {
+    schemaExpression = '$schemaExpression.nullable()';
+  }
 
   final read = 'json[${_literal(key)}]';
   String decodeValue(String value) => isArray
@@ -297,6 +315,7 @@ _Field _resolveField(
   return _Field(
     parameter: parameter,
     key: key,
+    isRequired: isRequired,
     schemaExpression: schemaExpression,
     decodeExpression: decodeExpression,
   );
@@ -305,17 +324,32 @@ _Field _resolveField(
 enum _ShapeKind { string, integer, number, boolean, object, union }
 
 final class _Shape {
-  const _Shape({
+  _Shape({
     required this.kind,
-    required this.constructor,
+    required String constructor,
     required this.decode,
     this.schemaArguments = const [],
-  });
+  }) : schema = ((arguments) {
+         final all = [...schemaArguments, ...arguments];
+         return '$constructor(${all.join(', ')})';
+       });
+
+  /// A shape whose schema is a reference that takes no arguments, such as
+  /// another class's generated schema. A field description, if any, is
+  /// dropped: the referenced schema carries its own.
+  _Shape.reference({
+    required this.kind,
+    required String reference,
+    required this.decode,
+  }) : schemaArguments = const [],
+       schema = ((_) => reference);
 
   final _ShapeKind kind;
-  final String constructor;
   final List<String> schemaArguments;
   final String Function(String value) decode;
+
+  /// The schema expression, given extra constructor arguments.
+  final String Function(List<String> arguments) schema;
 }
 
 _Shape _shapeOf(
@@ -327,35 +361,35 @@ _Shape _shapeOf(
   if (type.isDartCoreString) {
     return _Shape(
       kind: _ShapeKind.string,
-      constructor: 'ObjectField.string',
+      constructor: 'StringSchema',
       decode: (value) => '$value as String',
     );
   }
   if (type.isDartCoreInt) {
     return _Shape(
       kind: _ShapeKind.integer,
-      constructor: 'ObjectField.integer',
+      constructor: 'IntegerSchema',
       decode: (value) => '$value as int',
     );
   }
   if (type.isDartCoreDouble) {
     return _Shape(
       kind: _ShapeKind.number,
-      constructor: 'ObjectField.number',
+      constructor: 'NumberSchema',
       decode: (value) => '($value as num).toDouble()',
     );
   }
   if (type.isDartCoreNum) {
     return _Shape(
       kind: _ShapeKind.number,
-      constructor: 'ObjectField.number',
+      constructor: 'NumberSchema',
       decode: (value) => '$value as num',
     );
   }
   if (type.isDartCoreBool) {
     return _Shape(
       kind: _ShapeKind.boolean,
-      constructor: 'ObjectField.boolean',
+      constructor: 'BooleanSchema',
       decode: (value) => '$value as bool',
     );
   }
@@ -369,8 +403,8 @@ _Shape _shapeOf(
     ];
     return _Shape(
       kind: _ShapeKind.string,
-      constructor: 'ObjectField.string',
-      schemaArguments: ['enumValues: [${values.join(', ')}]'],
+      constructor: 'StringSchema',
+      schemaArguments: ['oneOf: [${values.join(', ')}]'],
       decode: (value) => '$enumName.values.byName($value as String)',
     );
   }
@@ -396,19 +430,15 @@ _Shape _shapeOf(
       final variants = local ? '_\$${typeName}Variants' : '$typeName.variants';
       return _Shape(
         kind: _ShapeKind.union,
-        constructor: 'ObjectField.discriminatedUnion',
-        schemaArguments: [
-          'discriminatorKey: ${_literal(_discriminatorKey(element))}',
-          'variants: $variants',
-        ],
+        constructor: 'TaggedSchema',
+        schemaArguments: [_literal(_discriminatorKey(element)), variants],
         decode: decode,
       );
     }
     final schema = local ? '_\$${typeName}Schema' : '$typeName.schema';
-    return _Shape(
+    return _Shape.reference(
       kind: _ShapeKind.object,
-      constructor: 'ObjectField.object',
-      schemaArguments: ['schema: $schema'],
+      reference: schema,
       decode: decode,
     );
   }
@@ -431,7 +461,7 @@ void _checkExposed(ClassElement element, FormalParameterElement parameter) {
   if (!hasMember || !hasFromJson) {
     throw InvalidGenerationSourceError(
       '$typeName is declared in another library, so it must expose its '
-      'generated members: `static const $member = '
+      'generated members: `static final $member = '
       '_\$$typeName${element.isSealed ? 'Variants' : 'Schema'};` and '
       '`factory $typeName.fromJson(Map<String, Object?> json) => '
       '_\$${typeName}FromJson(json);`.',
@@ -497,10 +527,15 @@ final class _Constraints {
     }
   }
 
-  List<String> get arguments => [
+  /// Arguments for the value's schema, or each item's for a list.
+  List<String> get itemArguments => [
     if (minimum != null) 'minimum: $minimum',
     if (maximum != null) 'maximum: $maximum',
     if (pattern != null) 'pattern: ${_literal(pattern!)}',
+  ];
+
+  /// Arguments for the `ListSchema` of a list field.
+  List<String> get listArguments => [
     if (minItems != null) 'minItems: $minItems',
     if (maxItems != null) 'maxItems: $maxItems',
   ];

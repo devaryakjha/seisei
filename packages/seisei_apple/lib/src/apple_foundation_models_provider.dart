@@ -201,7 +201,7 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
       while (await _next(values, abort)) {
         final rawValue = values.current;
         final done = _isDone(rawValue);
-        final structuredPatches = _structuredPatches(
+        final outputOps = _outputOps(
           rawValue,
           structured: structured,
           previous: previousStructuredSnapshot,
@@ -216,7 +216,7 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
             done: done,
             structured: structured,
           ),
-          structuredPatches: structuredPatches,
+          outputOps: outputOps,
           value: done ? _decode(request, _doneValue(rawValue)) : null,
           finishReason: done ? FinishReason.stop : null,
           rawValue: rawValue,
@@ -310,21 +310,14 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
   /// Validates a structured reply against the request schema, then decodes.
   T _decode<T>(GenerationRequest<T> request, Object? rawValue) {
     final schema = request.schema;
-    if (schema != null) {
-      final errors = schema.validate(rawValue);
-      if (errors.isNotEmpty) {
-        throw DecodeException(
-          errors.map((error) => '${error.path}: ${error.code}').join(', '),
-          source: rawValue,
-        );
-      }
-    }
+    schema?.checkOutput(rawValue);
     try {
       return request.decode(rawValue);
     } on SeiseiException {
       rethrow;
     } on Object catch (error) {
-      throw DecodeException(
+      throw SeiseiException(
+        SeiseiErrorCode.decodeFailed,
         'The response decoder failed: $error',
         source: error,
       );
@@ -339,7 +332,7 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
     return rawValue is Map ? rawValue['value'] : rawValue;
   }
 
-  List<StructuredPatch> _structuredPatches(
+  List<ValueOp> _outputOps(
     Object? rawValue, {
     required bool structured,
     required Object? previous,
@@ -349,7 +342,7 @@ final class AppleFoundationModelsProvider implements SeiseiProvider {
       return const [];
     }
     final baseline = previous ?? _emptySnapshotFor(rawValue);
-    return diffStructuredValues(baseline, rawValue);
+    return diffJson(baseline, rawValue);
   }
 
   Object? _emptySnapshotFor(Object? rawValue) {

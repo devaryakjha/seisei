@@ -133,7 +133,7 @@ void main() {
     test('should map a cut-off structured reply to truncated', () async {
       const schema = ObjectSchema(
         name: 'Note',
-        fields: {'title': ObjectField.string()},
+        required: {'title': StringSchema()},
       );
       server.enqueue(
         JsonReply(
@@ -154,13 +154,13 @@ void main() {
       );
     });
 
-    test('should wrap decoder errors in a decode exception', () async {
+    test('should wrap decoder errors as decodeFailed', () async {
       server.enqueue(JsonReply(completionBody(content: 'text')));
       await expectLater(
         provider.generate(
           _request(decode: (raw) => throw ArgumentError('bad value')),
         ),
-        throwsA(isA<DecodeException>()),
+        throwsSeiseiError(SeiseiErrorCode.decodeFailed),
       );
     });
 

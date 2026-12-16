@@ -288,7 +288,8 @@ enum _AppleAppIntentParameterType {
   stringArray('[String]', 'array', arrayItemValueCase: 'string'),
   integerArray('[Int]', 'array', arrayItemValueCase: 'integer'),
   numberArray('[Double]', 'array', arrayItemValueCase: 'number'),
-  booleanArray('[Bool]', 'array', arrayItemValueCase: 'boolean');
+  booleanArray('[Bool]', 'array', arrayItemValueCase: 'boolean')
+  ;
 
   const _AppleAppIntentParameterType(
     this.swiftType,

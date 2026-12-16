@@ -11,7 +11,7 @@ class Review {
 
   factory Review.fromJson(Map<String, Object?> json) => _$ReviewFromJson(json);
 
-  static const ObjectSchema schema = _$ReviewSchema;
+  static final ObjectSchema schema = _$ReviewSchema;
 
   final Author reviewer;
 

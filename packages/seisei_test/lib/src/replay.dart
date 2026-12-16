@@ -54,8 +54,8 @@ final class ReplayProvider implements SeiseiProvider {
       switch (event) {
         case TextDelta(step: final s, :final text) when s == step:
           yield GenerationChunk<T>(providerId: id, delta: text);
-        case OutputPatch(step: final s, :final patches) when s == step:
-          yield GenerationChunk<T>(providerId: id, structuredPatches: patches);
+        case OutputPatch(step: final s, :final ops) when s == step:
+          yield GenerationChunk<T>(providerId: id, outputOps: ops);
         case StepFinished(step: final s) when s == step:
           finished = event;
         default:

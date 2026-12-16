@@ -12,7 +12,7 @@ class Author {
 
   factory Author.fromJson(Map<String, Object?> json) => _$AuthorFromJson(json);
 
-  static const ObjectSchema schema = _$AuthorSchema;
+  static final ObjectSchema schema = _$AuthorSchema;
 
   /// Display name, capitalized.
   @SchemaField(pattern: r'^[A-Z][a-z]+$')
@@ -29,7 +29,7 @@ sealed class Message {
   factory Message.fromJson(Map<String, Object?> json) =>
       _$MessageFromJson(json);
 
-  static const Map<String, ObjectSchema> variants = _$MessageVariants;
+  static final Map<String, ObjectSchema> variants = _$MessageVariants;
 }
 
 /// A plain text note.
@@ -71,7 +71,7 @@ class Draft {
 
   factory Draft.fromJson(Map<String, Object?> json) => _$DraftFromJson(json);
 
-  static const ObjectSchema schema = _$DraftSchema;
+  static final ObjectSchema schema = _$DraftSchema;
 
   /// Headline shown above the article.
   final String title;

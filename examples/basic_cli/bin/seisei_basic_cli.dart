@@ -4,7 +4,10 @@ import 'package:seisei/seisei.dart';
 import 'package:seisei_test/seisei_test.dart';
 
 Future<void> main() async {
-  const schema = ObjectSchema(name: 'Summary', requiredStringFields: {'text'});
+  const schema = ObjectSchema(
+    name: 'Summary',
+    required: {'text': StringSchema()},
+  );
   final provider = FakeProvider(
     id: 'offline',
     capabilities: {
@@ -21,7 +24,7 @@ Future<void> main() async {
     GenerationRequest<_Summary>(
       prompt: 'Summarize Seisei in one line.',
       privacyPolicy: PrivacyPolicy.onDeviceOnly,
-      decode: (rawValue) => schema.decode(rawValue, _Summary.fromJson),
+      decode: (rawValue) => schema.decodeOutput(rawValue, _Summary.fromJson),
     ),
   );
 

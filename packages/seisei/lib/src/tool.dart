@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:kiso/kiso.dart';
 import 'package:meta/meta.dart';
-import 'package:seisei/src/error.dart';
-import 'package:seisei/src/json_schema.dart';
-import 'package:seisei/src/schema.dart';
 
 /// What running a [Tool] can do to the world outside the model.
 ///
@@ -54,7 +52,7 @@ final class Tool<I, O> {
   }) : _decode = decode,
        _handler = handler,
        _encode = encode,
-       _parameters = encodeJsonSchema(input) {
+       _parameters = input.toJsonSchema() {
     if (name.trim().isEmpty) {
       throw ArgumentError.value(name, 'name', 'Must not be blank.');
     }
@@ -135,7 +133,7 @@ final class Tool<I, O> {
         content: {
           'error': 'invalid_arguments',
           'details': [
-            for (final error in errors) '${error.path}: ${error.message}',
+            for (final error in errors) '$error: ${error.message}',
           ],
         },
         isError: true,
@@ -195,20 +193,21 @@ final class ToolCall {
   /// Throws a [DecodeException] when a field is missing or has the wrong
   /// type.
   factory ToolCall.fromJson(Map<String, Object?> json) {
-    final (id, name, arguments) = (
-      json['id'],
-      json['name'],
-      json['arguments'],
-    );
-    if (id is! String || name is! String || arguments is! Map) {
-      throw DecodeException('Expected a tool call.', source: json);
-    }
+    _callSchema.check(json);
     return ToolCall(
-      id: id,
-      name: name,
-      arguments: arguments.cast<String, Object?>(),
+      id: json['id']! as String,
+      name: json['name']! as String,
+      arguments: (json['arguments']! as Map).cast<String, Object?>(),
     );
   }
+
+  static const _callSchema = ObjectSchema(
+    required: {
+      'id': StringSchema(),
+      'name': StringSchema(),
+      'arguments': ObjectSchema(allowUnknown: true),
+    },
+  );
 
   /// Stable call identifier, used to match the [ToolResult].
   final String id;
@@ -231,11 +230,11 @@ final class ToolCall {
     return other is ToolCall &&
         other.id == id &&
         other.name == name &&
-        jsonEncode(other.arguments) == jsonEncode(arguments);
+        jsonEquals(other.arguments, arguments);
   }
 
   @override
-  int get hashCode => Object.hash(id, name, jsonEncode(arguments));
+  int get hashCode => Object.hash(id, name, jsonHash(arguments));
 
   @override
   String toString() => 'ToolCall($id $name ${jsonEncode(arguments)})';
@@ -261,21 +260,23 @@ final class ToolResult {
   /// Throws a [DecodeException] when a field is missing or has the wrong
   /// type.
   factory ToolResult.fromJson(Map<String, Object?> json) {
-    final (callId, name, isError) = (
-      json['callId'],
-      json['name'],
-      json['isError'],
-    );
-    if (callId is! String || name is! String || isError is! bool) {
-      throw DecodeException('Expected a tool result.', source: json);
-    }
+    _resultSchema.check(json);
     return ToolResult(
-      callId: callId,
-      name: name,
+      callId: json['callId']! as String,
+      name: json['name']! as String,
       content: json['content'],
-      isError: isError,
+      isError: json['isError']! as bool,
     );
   }
+
+  static const _resultSchema = ObjectSchema(
+    required: {
+      'callId': StringSchema(),
+      'name': StringSchema(),
+      'content': AnyJsonSchema(),
+      'isError': BooleanSchema(),
+    },
+  );
 
   /// [ToolCall.id] of the call this answers.
   final String callId;
@@ -309,11 +310,11 @@ final class ToolResult {
         other.callId == callId &&
         other.name == name &&
         other.isError == isError &&
-        jsonEncode(other.content) == jsonEncode(content);
+        jsonEquals(other.content, content);
   }
 
   @override
-  int get hashCode => Object.hash(callId, name, isError, jsonEncode(content));
+  int get hashCode => Object.hash(callId, name, isError, jsonHash(content));
 
   @override
   String toString() => 'ToolResult($callId $name: $contentText)';

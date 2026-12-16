@@ -3,16 +3,15 @@ library;
 
 import 'package:seisei/seisei.dart';
 import 'package:seisei_openai/seisei_openai.dart';
+import 'package:seisei_test/seisei_test.dart';
 import 'package:test/test.dart';
 
 import 'support/fake_openai_server.dart';
 
 const _draftSchema = ObjectSchema(
   name: 'Draft',
-  fields: {
-    'title': ObjectField.string(),
-    'tags': ObjectField.string(isArray: true, isRequired: false),
-  },
+  required: {'title': StringSchema()},
+  optional: {'tags': ListSchema(StringSchema())},
 );
 
 GenerationRequest<String> _textRequest({
@@ -220,10 +219,10 @@ void main() {
       await expectLater(
         provider.generate(_draftRequest()),
         throwsA(
-          isA<DecodeException>().having(
+          isA<SeiseiException>().having(
             (error) => error.message,
             'message',
-            contains(r'$.title'),
+            contains('/title: field.required'),
           ),
         ),
       );
@@ -234,7 +233,7 @@ void main() {
 
       await expectLater(
         provider.generate(_draftRequest()),
-        throwsA(isA<DecodeException>()),
+        throwsSeiseiError(SeiseiErrorCode.decodeFailed),
       );
     });
 
@@ -541,10 +540,10 @@ void main() {
       expect(chunks.last.value, 'Hello');
       final completion = chunks.last.rawValue! as OpenAiCompletion;
       expect(completion.finishReason, 'stop');
-      expect(chunks.first.structuredPatches, isEmpty);
+      expect(chunks.first.outputOps, isEmpty);
     });
 
-    test('should stream structured patches and partial values', () async {
+    test('should stream output ops and partial values', () async {
       server.enqueue(
         SseReply([
           chunkBody(content: '{"title":"He'),
@@ -556,15 +555,15 @@ void main() {
 
       final chunks = await provider.stream(_draftRequest()).toList();
 
-      expect(chunks[0].structuredPatches, [
-        const StructuredPatch.add(path: ['title'], value: 'He'),
+      expect(chunks[0].outputOps, [
+        ValueOp.add('/title', 'He'),
       ]);
       expect(chunks[0].partialValue, {'title': 'He'});
-      expect(chunks[1].structuredPatches, [
-        const StructuredPatch.replace(path: ['title'], value: 'Hello'),
-        const StructuredPatch.add(path: ['tags'], value: ['a']),
+      expect(chunks[1].outputOps, [
+        ValueOp.replace('/title', 'Hello'),
+        ValueOp.add('/tags', ['a']),
       ]);
-      expect(chunks[2].structuredPatches, isEmpty);
+      expect(chunks[2].outputOps, isEmpty);
       expect(chunks.last.isDone, isTrue);
       expect(chunks.last.value, {
         'title': 'Hello',
@@ -583,7 +582,7 @@ void main() {
       );
       final chunks = await provider.stream(_draftRequest()).toList();
       expect(chunks[1].partialValue, {'title': 'Hi'});
-      expect(chunks[1].structuredPatches, isEmpty);
+      expect(chunks[1].outputOps, isEmpty);
       expect(chunks.last.value, {
         'title': 'Hi',
         'tags': ['ok'],

@@ -65,7 +65,7 @@ The current native bridge is a compileable Flutter plugin scaffold for iOS and m
 
 - Dart backend: `MethodChannelAppleFoundationModelsBackend`. Native errors
   become `AppleFoundationModelsBackendException`; an unknown stream event
-  type fails the stream with a `DecodeException`.
+  type fails the stream with kiso's `DecodeException`.
 - Channel: `dev.jha.seisei/seisei_apple`.
 - Native methods: `availability`, `respond`, `startStream`, `cancel` and
   `closeSession`. Stream events arrive on the shared event channel
@@ -137,8 +137,8 @@ The router should be able to reject Apple modes before request execution:
 - Streaming depth: plain text streaming emits deltas. Schema-backed Apple
   streams preserve native partial snapshots in `GenerationChunk.rawValue` and
   decode safe intermediate structured snapshots into
-  `GenerationChunk.partialValue`. Snapshot diffs are exposed as path-level
-  `GenerationChunk.structuredPatches`; provider-native patch events remain
+  `GenerationChunk.partialValue`. Snapshot diffs are exposed as value patch
+  ops in `GenerationChunk.outputOps`; provider-native patch events remain
   future work.
 - Podspec release metadata: the repository intentionally does not choose license policy in this workstream, so local plugin metadata is not a release-readiness decision.
 

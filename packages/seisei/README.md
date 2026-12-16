@@ -28,7 +28,7 @@ final class City {
 
   static const schema = ObjectSchema(
     name: 'City',
-    fields: {'name': ObjectField.string(), 'country': ObjectField.string()},
+    required: {'name': StringSchema(), 'country': StringSchema()},
   );
 
   final String name;
@@ -56,8 +56,8 @@ Future<void> main() async {
 ```
 
 The reply is checked against `City.schema` before `fromJson` runs, so a
-malformed answer fails with a `DecodeException` instead of reaching your
-code. Swap the provider for OpenAI, Apple Foundation Models or a
+malformed answer fails with a `SeiseiException` (`decodeFailed`) instead of
+reaching your code. Swap the provider for OpenAI, Apple Foundation Models or a
 `SeiseiRouter` without touching the request. `seisei_generator` can write
 the schema and `fromJson` for you.
 
@@ -102,7 +102,7 @@ asks before anything that writes or leaves the device.
 final weather = Tool<String, String>(
   name: 'weather',
   description: 'Current weather in a city.',
-  input: const ObjectSchema(name: 'City', requiredStringFields: {'city'}),
+  input: const ObjectSchema(required: {'city': StringSchema()}),
   decode: (json) => json['city']! as String,
   effect: Effect.read,
   handler: weatherFor,
@@ -131,8 +131,10 @@ final answer = await run.result;
 
 Invalid arguments, a failing handler and a denied call all go back to the
 model as error results, so it can recover. `run.log` is the whole run as a
-`seisei.run_log` JSON envelope; `replayRun` in `seisei_test` replays a saved
-log with no model and no network.
+`seisei.run_log` version 2 envelope (kiso's `JsonFormat`); `replayRun` in
+`seisei_test` replays a saved log with no model and no network. Decoding a
+log or event that is malformed throws kiso's `DecodeException` with a JSON
+Pointer to the bad value.
 
 ## Routing
 
@@ -171,73 +173,59 @@ Streamed chunks distinguish complete output from structured snapshots:
 
 - `GenerationChunk.value` is the terminal decoded value.
 - `GenerationChunk.partialValue` is an optional decoded partial snapshot.
-- `GenerationChunk.structuredPatches` carries path-level structured updates.
+- `GenerationChunk.outputOps` carries the change since the previous chunk
+  as `ValueOp`s: RFC 6902 `add`, `replace` and `remove` with JSON Pointer
+  paths. `applyValueOps` applies them.
 - `GenerationChunk.delta` is for incremental text.
 
-Use `diffStructuredValues(previous, next)` when a provider receives structured
-snapshots and needs stable add, replace, and remove patches for changed paths.
+Use `diffJson(previous, next)` when a provider receives structured snapshots
+and needs the ops between them.
 
 ## Structured output schemas
 
-`ObjectSchema` validates JSON-compatible model output before application code
-decodes it into typed Dart values. It provides object-schema validation with
-strings, integers, numbers, booleans, arrays, optional fields, nested objects,
-string enums, field-level unions with explicit null variants, discriminated
-object unions, numeric ranges, string patterns, and array size constraints.
+Schemas come from the shared [`kiso`](https://github.com/karyalabs/kiso)
+package, and `package:seisei/seisei.dart` re-exports them. An `ObjectSchema`
+validates JSON-compatible model output before application code decodes it
+into typed Dart values: strings with enums and patterns, integers and
+numbers with ranges, booleans, lists with size limits, nested objects,
+`anyOf` unions, `nullable()` values and tagged unions. Objects reject
+fields they do not list, and every failure has a stable code and a JSON
+Pointer (`/author/name: string.pattern`).
 
+<!-- readme-snippet: check -->
 ```dart
-const schema = ObjectSchema(
+import 'package:seisei/seisei.dart';
+
+final schema = ObjectSchema(
   name: 'Draft',
-  fields: {
-    'author': ObjectField.object(
-      schema: ObjectSchema(
-        name: 'Author',
-        fields: {
-          'name': ObjectField.string(pattern: r'^[A-Z][a-z]+$'),
-        },
-      ),
+  required: {
+    'title': const StringSchema(),
+    'author': const ObjectSchema(
+      name: 'Author',
+      required: {'name': StringSchema(pattern: r'^[A-Z][a-z]+$')},
     ),
-    'contact': ObjectField.union(
-      isRequired: false,
-      variants: [
-        ObjectField.string(),
-        ObjectField.nullValue(),
-        ObjectField.object(
-          schema: ObjectSchema(
-            name: 'Address',
-            fields: {
-              'city': ObjectField.string(),
-            },
-          ),
-        ),
-      ],
-    ),
-    'message': ObjectField.discriminatedUnion(
-      discriminatorKey: 'kind',
-      variants: {
-        'note': ObjectSchema(
-          name: 'NoteMessage',
-          fields: {'text': ObjectField.string()},
-        ),
-      },
-    ),
-    'status': ObjectField.string(enumValues: ['draft', 'published']),
-    'title': ObjectField.string(),
-    'count': ObjectField.integer(minimum: 0, maximum: 10),
-    'published': ObjectField.boolean(),
-    'tags': ObjectField.string(
-      isArray: true,
-      isRequired: false,
-      minItems: 1,
-      maxItems: 3,
-    ),
+    'status': const StringSchema(oneOf: ['draft', 'published']),
+    'count': const IntegerSchema(minimum: 0, maximum: 10),
+    'message': Schema.tagged('kind', const {
+      'note': ObjectSchema(required: {'text': StringSchema()}),
+    }),
+  },
+  optional: {
+    'contact': const StringSchema().nullable(),
+    'tags': const ListSchema(StringSchema(), minItems: 1, maxItems: 3),
   },
 );
 
-final title = schema.decode(rawJson, (object) {
-  return object['title']! as String;
-});
+String titleOf(Object? rawJson) =>
+    schema.decodeOutput(rawJson, (json) => json['title']! as String);
 ```
+
+`decodeOutput` (and `checkOutput`) throw a `SeiseiException` with
+`decodeFailed` that lists every `SchemaError`. Use kiso's `schema.check`
+instead for payloads from a caller, which throws a `DecodeException`.
+`toJsonSchema()` exports a schema as JSON Schema; providers that need their
+own flavour (OpenAI strict mode, Anthropic, Apple Foundation Models) encode
+it themselves.
 
 To derive the schema and decoder from an annotated class instead, use
 `@GenerateSchema()` with the `seisei_generator` package:
@@ -249,7 +237,7 @@ class Draft {
 
   factory Draft.fromJson(Map<String, Object?> json) => _$DraftFromJson(json);
 
-  static const ObjectSchema schema = _$DraftSchema;
+  static final ObjectSchema schema = _$DraftSchema;
 
   /// Headline shown above the article.
   final String title;
@@ -258,11 +246,11 @@ class Draft {
   final List<String>? tags;
 }
 
-final draft = Draft.schema.decode(rawJson, Draft.fromJson);
+final draft = Draft.schema.decodeOutput(rawJson, Draft.fromJson);
 ```
 
-`ObjectField.description` and `ObjectSchema.description` carry guidance for
-the model. Validation ignores them.
+A `description` on any schema carries guidance for the model. Validation
+ignores it.
 
 ## Provider routing
 

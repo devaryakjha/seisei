@@ -130,16 +130,17 @@ that reject OpenAI strict mode.
 
 ## Structured output
 
-Pass an `ObjectSchema` through request metadata. It is sent as a
+Set the request's `schema` to an `ObjectSchema`. It is sent as a
 `json_schema` response format, and the reply is parsed and validated against
-the schema before your decoder runs. Invalid replies throw `DecodeException`.
+the schema before your decoder runs. Invalid replies throw a
+`SeiseiException` with `decodeFailed`.
 
 ```dart
 const citySchema = ObjectSchema(
   name: 'City',
-  fields: {
-    'name': ObjectField.string(),
-    'population': ObjectField.integer(minimum: 0),
+  required: {
+    'name': StringSchema(),
+    'population': IntegerSchema(minimum: 0),
   },
 );
 
@@ -159,13 +160,15 @@ no typed option for can still be passed with
 `OpenAiCompatibleProvider.requestMetadata(requestOptions: {...})`.
 
 In strict mode every field is listed as required and optional fields accept
-`null`. Seisei validation treats a `null` optional field as absent.
+`null`. The reply is checked against `OpenAiJsonSchemaEncoder.outputSchema`,
+which accepts a `null` or missing optional field, so your decoder sees `null`
+either way.
 
 ## Streaming
 
 `stream` reads server-sent events. Each chunk carries the text `delta`. With a
-response schema, chunks also carry `structuredPatches` computed from the
-partial JSON so far, and `partialValue` when the partial JSON decodes. The
+response schema, chunks also carry `outputOps` (value patch ops) computed
+from the partial JSON so far, and `partialValue` when the partial JSON decodes. The
 last chunk has `isDone` set and the decoded `value`.
 
 ## Tool calls
