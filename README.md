@@ -38,6 +38,8 @@ with a "Getting started" section that ends in a working request:
   a local model in one file.
 - [`seisei_openai`](packages/seisei_openai/README.md): OpenAI and any
   compatible server, including Ollama and LM Studio.
+- [`seisei_anthropic`](packages/seisei_anthropic/README.md): Claude models
+  through the Anthropic Messages API.
 - [`seisei_apple`](packages/seisei_apple/README.md): Apple Foundation Models
   in a Flutter app on iOS and macOS.
 - [`seisei_flutter`](packages/seisei_flutter/README.md): structured output
@@ -62,6 +64,8 @@ This workspace contains:
 - `seisei_openai`: OpenAI-compatible chat completions provider (OpenAI, Azure
   OpenAI, OpenRouter, Ollama, LM Studio) with JSON-schema structured output,
   SSE streaming, and tool calls
+- `seisei_anthropic`: Anthropic Messages API provider with structured
+  output, SSE streaming, and tool calls
 - `seisei_intents`: app-action contracts, tool-call mapping, fake bridges,
   Apple App Intent source generation, and the Flutter method-channel runtime
   bridge for App Intent action invocation and host-backed entity queries
