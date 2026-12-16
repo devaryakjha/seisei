@@ -45,19 +45,14 @@ runs on servers and in tests too.
   that each match the block schema, applies the policy and diffs the
   top-level blocks by id into `BlockOp`s. Position ids keep a block's id
   while its text grows, so the diff is a `replace`. It exposes `document`
-  and `updates` (`TagflowOutputUpdate` with `document`, `patch` and
+  and `updates` (`DocumentUpdate` with `document`, `patch` and
   `isClosed`), like `MarkdownStream`. `run.outputDocument()` feeds one from
   a run and closes it when the run ends.
 
 ## Dependency
 
-`tagflow` is not on pub.dev yet. `seisei_tagflow` and the chat example
-depend on `tagflow` and `tagflow_flutter` by git (karyalabs/tagflow,
-`packages/tagflow` and `packages/tagflow_flutter`, pinned to a commit).
-Pub resolves a git dependency on a package that is itself a workspace
-member of another repository. `tagflow_flutter` asks for a hosted `tagflow`,
-so the root `pubspec.yaml` overrides `tagflow` to the same git commit.
-pub.dev refuses git dependencies, so `seisei_tagflow` is `publish_to: none`
-and not in `tool/publish.dart` until tagflow is published.
+`seisei_tagflow` depends on `tagflow` from pub.dev (`^1.0.0-dev.0`). Ids
+come from `TagflowJson.decodeBlocks(assignIds: true)` and top-level
+changes from tagflow's `diffBlocks`; updates are tagflow's `DocumentUpdate`.
 
 Only `seisei_tagflow` and the chat example may depend on `tagflow`.

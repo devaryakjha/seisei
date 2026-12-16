@@ -82,11 +82,12 @@ abstract final class TagflowOutput {
 /// Throws a [SeiseiException] with [SeiseiErrorCode.decodeFailed] when
 /// tagflow rejects a block.
 List<Block> decodeModelBlocks(List<Object?> blocks) {
-  final withIds = [
-    for (final (i, block) in blocks.indexed) _withIds(block, 'b$i'),
-  ];
   try {
-    return TagflowJson.decodeBlocks(withIds, path: '/blocks');
+    return TagflowJson.decodeBlocks(
+      [for (final block in blocks) _toTagflowJson(block)],
+      path: '/blocks',
+      assignIds: true,
+    );
   } on DecodeException catch (error) {
     throw SeiseiException(
       SeiseiErrorCode.decodeFailed,
@@ -100,33 +101,30 @@ List<Block> decodeModelBlocks(List<Object?> blocks) {
 /// [TagflowOutput.schema].
 bool acceptsModelBlock(Object? block) => _block.accepts(block);
 
-/// [block] in tagflow's JSON form: with [id] and ids for its children, and
-/// each list item's text wrapped in an item holding one paragraph.
-Object? _withIds(Object? block, String id) {
+/// [block] in tagflow's JSON form: each list item's text wrapped in an item
+/// holding one paragraph, at any depth. Ids come from `assignIds`.
+Object? _toTagflowJson(Object? block) {
   if (block is! Map) return block;
-  final json = {...block.cast<String, Object?>(), 'id': id};
-  if (json['children'] case final List<Object?> children) {
-    json['children'] = [
-      for (final (i, child) in children.indexed) _withIds(child, '$id.$i'),
-    ];
-  }
-  if (json['items'] case final List<Object?> items) {
-    json['items'] = [
-      for (final (i, item) in items.indexed)
-        if (item case final Map<Object?, Object?> item)
-          {
-            'type': 'item',
-            'id': '$id.$i',
-            'checked': ?item['checked'],
-            'children': [
-              {'type': 'paragraph', 'id': '$id.$i.0', 'spans': item['spans']},
-            ],
-          }
-        else
-          item,
-    ];
-  }
-  return json;
+  final json = block.cast<String, Object?>();
+  return {
+    ...json,
+    if (json['children'] case final List<Object?> children)
+      'children': [for (final child in children) _toTagflowJson(child)],
+    if (json['items'] case final List<Object?> items)
+      'items': [
+        for (final item in items)
+          if (item case final Map<Object?, Object?> item)
+            {
+              'type': 'item',
+              'checked': ?item['checked'],
+              'children': [
+                {'type': 'paragraph', 'spans': item['spans']},
+              ],
+            }
+          else
+            item,
+      ],
+  };
 }
 
 final Schema _spans = Schema.list(

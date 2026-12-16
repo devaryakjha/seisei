@@ -32,8 +32,7 @@ packages for typed AI contracts in Flutter apps:
 - `packages/seisei_tagflow`: model output as tagflow documents (pure
   Dart): `run.markdownDocument()`, `TagflowOutput` (block schema, request,
   decode under a `ContentPolicy`) and `TagflowOutputStream` for streamed
-  structured output. Depends on `tagflow` by git, so it is
-  `publish_to: none` until tagflow is on pub.dev
+  structured output
 - `packages/seisei_apple_intents`: `SeiseiAppleIntents` Swift package
 - `packages/discontinued/*`: final releases of the retired `seisei_schema`,
   `seisei_router`, `seisei_flutter_intents` and `seisei_ui` packages, and the
@@ -90,11 +89,8 @@ CI gates.
   fails its schema is a `SeiseiException` (`decodeFailed`); wire and log
   decoding throws kiso's `DecodeException`.
 - Only `seisei_tagflow` and the chat example may depend on `tagflow` (and
-  only the chat example on `tagflow_flutter`). Both come from git
-  (karyalabs/tagflow, pinned to a commit) until tagflow is on pub.dev, and
-  the root `pubspec.yaml` overrides `tagflow` to that commit because
-  `tagflow_flutter` asks for a hosted one. Bump the commit in all three
-  places together. To work against a local tagflow checkout, put a
+  only the chat example on `tagflow_flutter`), both from pub.dev. To work
+  against a local tagflow checkout, put a
   git-ignored `pubspec_overrides.yaml` at the repo root that overrides
   `tagflow` (and `tagflow_flutter`) with a path.
 - `seisei` stays free of Flutter and renderer dependencies. So do

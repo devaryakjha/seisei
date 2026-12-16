@@ -26,13 +26,3 @@ workspace:
 
 dev_dependencies:
   very_good_analysis: ^10.2.0
-
-# tagflow is not on pub.dev yet, so seisei_tagflow and the chat example take
-# it from git. tagflow_flutter asks for a hosted tagflow; this keeps the
-# whole workspace on the same git commit. Drop it once tagflow is published.
-dependency_overrides:
-  tagflow:
-    git:
-      url: https://github.com/karyalabs/tagflow.git
-      path: packages/tagflow
-      ref: 2b407dde9c457fd10cf52c39497f00b7aa6577c1

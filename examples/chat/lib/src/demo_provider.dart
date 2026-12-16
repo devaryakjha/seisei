@@ -79,7 +79,7 @@ provider** and is rendered by tagflow as it streams.
 
 ```dart
 final answer = client.run(request).markdownDocument();
-TagflowView(document: answer.document);
+TagflowStreamView(updates: answer.updates, initial: answer.document);
 ```
 
 > Ask for a task card to see structured output as a tagflow document.

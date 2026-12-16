@@ -88,7 +88,7 @@ void main() {
 
   test('should turn streamed output ops into document patches', () {
     final stream = TagflowOutputStream();
-    final updates = <TagflowOutputUpdate>[];
+    final updates = <DocumentUpdate>[];
     stream.updates.listen(updates.add);
 
     stream

@@ -97,10 +97,10 @@ final class ChatController extends ChangeNotifier {
         decode: (rawValue) => rawValue is String ? rawValue : '',
       ),
     );
-    // The run's text streams into a tagflow document; each update patches
-    // it, so finished blocks keep their widgets while the tail grows.
+    // The run's text streams into a tagflow document. The view listens to
+    // its updates, so finished blocks keep their widgets while the tail
+    // grows.
     final answer = AnswerMessage(run.markdownDocument());
-    answer.markdown.updates.listen((_) => _notify());
     _start(prompt, answer);
     try {
       await run.result;

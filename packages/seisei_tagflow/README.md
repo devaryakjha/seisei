@@ -18,9 +18,6 @@ documents. Pure Dart; render the documents with `tagflow_flutter`'s
 Model output is untrusted, so every document passes through a tagflow
 `ContentPolicy` (by default `http`, `https` and `mailto` links only).
 
-`tagflow` is not on pub.dev yet, so this package depends on it by git and
-is not published.
-
 <!-- readme-snippet: check -->
 ```dart
 import 'package:seisei/seisei.dart';
