@@ -37,7 +37,7 @@ dependency_overrides:
     git:
       url: https://github.com/karyalabs/kata.git
       path: packages/kata
-      ref: claude/project-thread-07c5ld
+      ref: rebuild
   kiso:
     git:
       url: https://github.com/karyalabs/kiso.git
