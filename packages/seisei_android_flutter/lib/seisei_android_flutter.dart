@@ -6,4 +6,5 @@
 library;
 
 export 'package:seisei_android/seisei_android.dart';
+
 export 'src/method_channel_backend.dart';

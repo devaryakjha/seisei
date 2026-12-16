@@ -41,19 +41,16 @@ enum Effect {
 final class Tool<I, O> {
   /// Creates a tool.
   ///
-  /// [encode] may be left out when [O] is already JSON-compatible.
+  /// [_encode] may be left out when [O] is already JSON-compatible.
   Tool({
     required this.name,
     required this.description,
     required ObjectSchema this.input,
-    required I Function(Map<String, Object?> json) decode,
+    required this._decode,
     required this.effect,
-    required FutureOr<O> Function(I input) handler,
-    Object? Function(O output)? encode,
-  }) : _decode = decode,
-       _handler = handler,
-       _encode = encode,
-       _parameters = input.toJsonSchema() {
+    required this._handler,
+    this._encode,
+  }) : _parameters = input.toJsonSchema() {
     if (name.trim().isEmpty) {
       throw ArgumentError.value(name, 'name', 'Must not be blank.');
     }
@@ -62,14 +59,11 @@ final class Tool<I, O> {
   Tool._json({
     required this.name,
     required this.description,
-    required Map<String, Object?> parameters,
+    required this._parameters,
     required this.effect,
-    required FutureOr<O> Function(I input) handler,
-    required I Function(Map<String, Object?> json) decode,
+    required this._handler,
+    required this._decode,
   }) : input = null,
-       _parameters = parameters,
-       _decode = decode,
-       _handler = handler,
        _encode = null;
 
   /// A tool whose arguments are described by a raw JSON Schema [parameters]

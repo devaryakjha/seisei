@@ -32,7 +32,7 @@ final class AnthropicProvider implements SeiseiProvider {
   /// removed.
   AnthropicProvider({
     required this.model,
-    required String apiKey,
+    required this._apiKey,
     Uri? baseUrl,
     this.apiVersion = defaultApiVersion,
     this.maxOutputTokens = 16000,
@@ -41,8 +41,7 @@ final class AnthropicProvider implements SeiseiProvider {
     this.id = 'anthropic',
     Set<ModelCapability>? capabilities,
     http.Client? httpClient,
-  }) : _apiKey = apiKey,
-       baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
        capabilities = Set.unmodifiable(
          (capabilities ?? defaultCapabilities).difference({
            ModelCapability.onDeviceInference,

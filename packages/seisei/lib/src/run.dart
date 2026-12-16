@@ -77,20 +77,19 @@ final class ApprovalPolicy {
 /// final value = await run.result;
 /// ```
 final class Run<T> {
-  /// Starts a run of [request] with [tools] on [provider]. Most apps call
+  /// Starts a run of [request] with [tools] on [_provider]. Most apps call
   /// `SeiseiClient.run` instead.
   ///
   /// Each tool call is checked against [approve] first. A run that is still
   /// calling tools after [maxSteps] generations fails with
   /// [SeiseiErrorCode.toolStepLimitExceeded].
   Run({
-    required SeiseiProvider provider,
+    required this._provider,
     required GenerationRequest<T> request,
     List<Tool<Object?, Object?>> tools = const [],
     ApprovalPolicy approve = ApprovalPolicy.standard,
     int maxSteps = 8,
-  }) : _provider = provider,
-       _policy = approve,
+  }) : _policy = approve,
        _maxSteps = maxSteps,
        _tools = {for (final tool in tools) tool.name: tool} {
     if (maxSteps < 1) {

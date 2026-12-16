@@ -5,19 +5,15 @@ import 'package:seisei_intents/seisei_intents.dart';
 final class SeiseiFlutterIntentsRuntime implements AppActionBridge {
   /// Creates a Flutter app intents runtime.
   SeiseiFlutterIntentsRuntime({
-    List<AppActionDefinition> actions = const [],
-    Map<String, AppActionHandler> handlers = const {},
-    Map<String, AppEntityQueryHandler> entityQueryHandlers = const {},
-    Set<AppActionCapability> capabilities = const {
+    this._actions = const [],
+    this._handlers = const {},
+    this._entityQueryHandlers = const {},
+    this._capabilities = const {
       AppActionCapability.toolCalling,
       AppActionCapability.systemIntentDiscovery,
     },
     MethodChannel? channel,
-  }) : _actions = actions,
-       _handlers = handlers,
-       _entityQueryHandlers = entityQueryHandlers,
-       _capabilities = capabilities,
-       _channel = channel ?? defaultChannel;
+  }) : _channel = channel ?? defaultChannel;
 
   /// Default method channel used by native runtime adapters.
   static const defaultChannel = MethodChannel(

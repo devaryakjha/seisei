@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_apple/seisei_apple.dart';
 import 'package:seisei_apple_flutter/seisei_apple_flutter.dart';

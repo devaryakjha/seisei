@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/chat_controller.dart';
 import 'package:seisei_chat/src/task_card.dart';
@@ -178,24 +178,22 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _showTasks(BuildContext context) {
     final tasks = widget.controller.tasks;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        builder: (context) => ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          children: [
-            if (tasks.isEmpty)
-              const ListTile(title: Text('No tasks yet.'))
-            else
-              for (final task in tasks)
-                ListTile(
-                  leading: const Icon(Icons.task_alt),
-                  title: Text(task.title),
-                  subtitle: Text('${task.minutes} min · ${task.summary}'),
-                ),
-          ],
-        ),
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          if (tasks.isEmpty)
+            const ListTile(title: Text('No tasks yet.'))
+          else
+            for (final task in tasks)
+              ListTile(
+                leading: const Icon(Icons.task_alt),
+                title: Text(task.title),
+                subtitle: Text('${task.minutes} min · ${task.summary}'),
+              ),
+        ],
       ),
     );
   }

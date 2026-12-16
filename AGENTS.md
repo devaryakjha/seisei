@@ -46,8 +46,9 @@ Specs live in `docs/specs/`, architecture notes in `docs/architecture/`.
 
 - Flutter is pinned in `.fvmrc` (shared with Tagflow); CI reads the same file.
   Use `fvm` or install that exact version.
-- Dart SDK constraint for every package is `>=3.11.0 <4.0.0`, and
-  `flutter: ">=3.41.0"` for Flutter packages (kiso needs Dart 3.11).
+- Dart SDK constraint for every package is `>=3.14.0 <4.0.0`, and
+  `flutter: ">=3.50.0"` for Flutter packages. Flutter 3.50 (Dart 3.14) is
+  the floor for the whole Canvas stack.
 - Every package shares one version; bump them together.
 - Lints come from `very_good_analysis` (same set as Tagflow) via the root
   `analysis_options.yaml`.
@@ -66,9 +67,9 @@ compiles every README Dart block marked `<!-- readme-snippet: check -->`),
 every package's tests, the CLI example, and on macOS `swift test` for
 `SeiseiAppleIntents` and the `seisei_apple_flutter` bridge core.
 
-The SDK floor is Dart 3.11 and Flutter 3.41 (the first Flutter with Dart
-3.11.0). The `minimum-sdk` CI job analyzes and tests the published packages
-on Flutter 3.41.0; raise the
+The SDK floor is Dart 3.14 and Flutter 3.50 (the first Flutter with Dart
+3.14.0). The `minimum-sdk` CI job analyzes and tests the published packages
+on Flutter 3.50.0; raise the
 pubspec bounds and that job together. Apple-only smoke flags
 (`--local-afm`, `--local-pcc`, ...) and `--local-ollama` are local checks, not
 CI gates.

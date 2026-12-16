@@ -67,8 +67,7 @@ ImageMessage _$ImageMessageFromJson(Map<String, Object?> json) => ImageMessage(
 
 final _$DraftSchema = ObjectSchema(
   name: 'Draft',
-  description:
-      'A short article drafted by the model.\n\nKeep it under three paragraphs.',
+  description: 'A short article drafted by the model.\n\nKeep it under three paragraphs.',
   required: {
     'title': StringSchema(description: 'Headline shown above the article.'),
     'author': _$AuthorSchema,

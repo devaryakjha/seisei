@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_chat/src/chat_app.dart';
 import 'package:seisei_chat/src/demo_provider.dart';
