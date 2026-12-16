@@ -60,7 +60,7 @@ final class ScriptedReply {
 /// Provider that answers each request with the next [ScriptedReply] and
 /// records every request it receives.
 ///
-/// Use it to test multi-step flows such as `SeiseiClient.runTools` and
+/// Use it to test multi-step flows such as `SeiseiClient.run` and
 /// router fallback while streaming. It honours
 /// [GenerationRequest.timeout] and [GenerationRequest.cancellation] like a
 /// real provider, so [ScriptedReply.hang] can test both.

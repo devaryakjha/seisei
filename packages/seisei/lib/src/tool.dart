@@ -1,6 +1,125 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:meta/meta.dart';
+import 'package:seisei/src/error.dart';
+import 'package:seisei/src/json_schema.dart';
+import 'package:seisei/src/schema.dart';
+
+/// What running a [Tool] can do to the world outside the model.
+///
+/// Approval policies decide on effects rather than on tool names, so "ask
+/// before anything that writes or leaves the device" is one rule.
+enum Effect {
+  /// Only reads app state. Running it twice changes nothing.
+  read,
+
+  /// Changes app state on this device.
+  write,
+
+  /// Reaches outside the app: the network, another app, a message sent.
+  external,
+}
+
+/// A typed tool the model may call during a run.
+///
+/// The model sends JSON arguments. They are validated against [input] and
+/// decoded with `decode` before `handler` runs, and the handler's output is
+/// turned back into JSON with `encode`. Invalid arguments and handler
+/// exceptions go back to the model as error results, so it can recover.
+///
+/// ```dart
+/// final addTile = Tool<AddTile, TileRef>(
+///   name: 'board.add_tile',
+///   description: 'Adds a tile to the current board.',
+///   input: AddTile.schema,
+///   decode: AddTile.fromJson,
+///   encode: (ref) => ref.toJson(),
+///   effect: Effect.write,
+///   handler: board.add,
+/// );
+/// ```
+final class Tool<I, O> {
+  /// Creates a tool.
+  ///
+  /// [encode] may be left out when [O] is already JSON-compatible.
+  Tool({
+    required this.name,
+    required this.description,
+    required this.input,
+    required I Function(Map<String, Object?> json) decode,
+    required this.effect,
+    required FutureOr<O> Function(I input) handler,
+    Object? Function(O output)? encode,
+  }) : _decode = decode,
+       _handler = handler,
+       _encode = encode {
+    if (name.trim().isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Must not be blank.');
+    }
+  }
+
+  /// Stable tool name, unique within a run.
+  final String name;
+
+  /// What the tool does, written for the model.
+  final String description;
+
+  /// Shape of the arguments the model must send.
+  final ObjectSchema input;
+
+  /// What running the tool can do. Approval policies decide on this.
+  final Effect effect;
+
+  final I Function(Map<String, Object?> json) _decode;
+  final FutureOr<O> Function(I input) _handler;
+  final Object? Function(O output)? _encode;
+
+  /// The provider-neutral definition sent to the model.
+  ToolDefinition get definition => ToolDefinition(
+    name: name,
+    description: description,
+    parameters: encodeJsonSchema(input),
+  );
+
+  /// Validates and decodes [call]'s arguments, runs the handler and returns
+  /// the result for the model.
+  ///
+  /// Never throws for bad arguments or a failing handler: both come back as
+  /// a [ToolResult] with [ToolResult.isError] set.
+  Future<ToolResult> invoke(ToolCall call) async {
+    final errors = input.validate(call.arguments);
+    if (errors.isNotEmpty) {
+      return ToolResult(
+        callId: call.id,
+        name: name,
+        content: {
+          'error': 'invalid_arguments',
+          'details': [
+            for (final error in errors) '${error.path}: ${error.message}',
+          ],
+        },
+        isError: true,
+      );
+    }
+    try {
+      final output = await _handler(_decode(call.arguments));
+      final encode = _encode;
+      return ToolResult(
+        callId: call.id,
+        name: name,
+        content: encode == null ? output : encode(output),
+      );
+    } on Exception catch (error) {
+      return ToolResult(
+        callId: call.id,
+        name: name,
+        content: {'error': 'failed', 'message': '$error'},
+        isError: true,
+      );
+    }
+  }
+}
 
 /// App-defined tool callable by a provider.
 @immutable
@@ -32,6 +151,26 @@ final class ToolCall {
     this.arguments = const {},
   });
 
+  /// Decodes a call written by [toJson].
+  ///
+  /// Throws a [DecodeException] when a field is missing or has the wrong
+  /// type.
+  factory ToolCall.fromJson(Map<String, Object?> json) {
+    final (id, name, arguments) = (
+      json['id'],
+      json['name'],
+      json['arguments'],
+    );
+    if (id is! String || name is! String || arguments is! Map) {
+      throw DecodeException('Expected a tool call.', source: json);
+    }
+    return ToolCall(
+      id: id,
+      name: name,
+      arguments: arguments.cast<String, Object?>(),
+    );
+  }
+
   /// Stable call identifier, used to match the [ToolResult].
   final String id;
 
@@ -40,6 +179,13 @@ final class ToolCall {
 
   /// JSON-compatible arguments.
   final Map<String, Object?> arguments;
+
+  /// This call as JSON.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'arguments': arguments,
+  };
 
   @override
   bool operator ==(Object other) {
@@ -71,6 +217,27 @@ final class ToolResult {
     this.isError = false,
   });
 
+  /// Decodes a result written by [toJson].
+  ///
+  /// Throws a [DecodeException] when a field is missing or has the wrong
+  /// type.
+  factory ToolResult.fromJson(Map<String, Object?> json) {
+    final (callId, name, isError) = (
+      json['callId'],
+      json['name'],
+      json['isError'],
+    );
+    if (callId is! String || name is! String || isError is! bool) {
+      throw DecodeException('Expected a tool result.', source: json);
+    }
+    return ToolResult(
+      callId: callId,
+      name: name,
+      content: json['content'],
+      isError: isError,
+    );
+  }
+
   /// [ToolCall.id] of the call this answers.
   final String callId;
 
@@ -88,6 +255,14 @@ final class ToolResult {
     final value = content;
     return value is String ? value : jsonEncode(value);
   }
+
+  /// This result as JSON.
+  Map<String, Object?> toJson() => {
+    'callId': callId,
+    'name': name,
+    'content': content,
+    'isError': isError,
+  };
 
   @override
   bool operator ==(Object other) {

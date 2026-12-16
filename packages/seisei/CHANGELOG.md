@@ -1,3 +1,19 @@
+## Unreleased
+
+- **Breaking:** `SeiseiClient.runTools`, `ToolHandler`, `ToolApproval`,
+  `ToolRejectedException` and `SeiseiErrorCode.toolRejected` are gone. Use
+  `SeiseiClient.run`, which returns a `Run`: an object that emits
+  JSON-serializable `RunEvent`s, waits for `Run.decide` on tools that need
+  approval, and supports `cancel()`, a step limit and `log`. A denied call
+  now goes back to the model as an error result instead of throwing.
+- Add typed `Tool<I, O>` with an `Effect` (`read`, `write`, `external`) and
+  `ApprovalPolicy` over effects. The default runs read tools and asks before
+  writes and external effects.
+- Add `RunLog`, a `seisei.run_log` version 1 envelope, and JSON codecs for
+  `ToolCall` and `ToolResult`.
+- Add `encodeJsonSchema`, moved from `seisei_openai`'s encoder so every
+  provider can share it.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

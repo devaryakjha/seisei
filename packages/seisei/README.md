@@ -87,27 +87,52 @@ Use `GenerationRequest.conversation(messages: [...])` for several turns.
 provider that cannot honour part of it fails with `unsupportedCapability`
 instead of ignoring it.
 
-## Tools
+## Runs and tools
 
-Declare `tools` on the request. A reply that only calls tools has
-`hasValue == false` and its calls in `toolCalls`. `SeiseiClient.runTools`
-runs the loop for you:
+A run is one model task with tools, from the first request to the final
+answer. It is an object you can watch, steer and save: it emits a stream of
+JSON-serializable events, waits for your decision before tools with effects
+you ask about, and can be cancelled.
+
+Tools are typed. Each declares an `Effect` (`read`, `write` or `external`),
+and an `ApprovalPolicy` decides on effects. The default runs `read` tools and
+asks before anything that writes or leaves the device.
 
 ```dart
-final answer = await client.runTools(
+final weather = Tool<String, String>(
+  name: 'weather',
+  description: 'Current weather in a city.',
+  input: const ObjectSchema(name: 'City', requiredStringFields: {'city'}),
+  decode: (json) => json['city']! as String,
+  effect: Effect.read,
+  handler: weatherFor,
+);
+
+final run = client.run(
   GenerationRequest<String>(
     prompt: 'What is the weather in Pune?',
     decode: (raw) => raw! as String,
-    privacyPolicy: PrivacyPolicy.cloudAllowed,
-    tools: const [
-      ToolDefinition(name: 'weather', description: 'Current weather.'),
-    ],
   ),
-  handlers: {'weather': (call) => weatherFor(call.arguments['city'])},
-  approve: (call) => call.name == 'weather',
+  tools: [weather],
   maxSteps: 4,
 );
+
+await for (final event in run.events) {
+  switch (event) {
+    case TextDelta(:final text):
+      stdout.write(text);
+    case ApprovalNeeded(:final call):
+      run.decide(call.id, const Decision.approve());
+    default:
+  }
+}
+final answer = await run.result;
 ```
+
+Invalid arguments, a failing handler and a denied call all go back to the
+model as error results, so it can recover. `run.log` is the whole run as a
+`seisei.run_log` JSON envelope; `replayRun` in `seisei_test` replays a saved
+log with no model and no network.
 
 ## Routing
 

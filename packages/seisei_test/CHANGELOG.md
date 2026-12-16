@@ -1,3 +1,8 @@
+## Unreleased
+
+- Add `ReplayProvider` and `replayRun`, which replay a saved `RunLog` with
+  no model and no network.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

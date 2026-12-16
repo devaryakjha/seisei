@@ -43,11 +43,8 @@ limit are best effort and need no capability.
   final chunk.
 - Results go back as `GenerationMessage.toolResult(ToolResult(...))`, after
   an `assistant` message that repeats the calls.
-- `SeiseiClient.runTools(request, handlers:, approve:, maxSteps:)` runs the
-  loop. A refused approval throws `ToolRejectedException`
-  (`toolRejected`). A call to an unknown tool gets an error result so the
-  model can recover. Passing `maxSteps` generations throws
-  `toolStepLimitExceeded`.
+- `SeiseiClient.run(request, tools:, approve:, maxSteps:)` runs the loop as
+  a `Run`. See [runs.md](runs.md).
 - `seisei_intents` turns tool-callable app actions into tool definitions and
   handlers with `AppActionBridge.toolDefinitions()` and `toolHandlers()`.
 

@@ -80,7 +80,7 @@ final class GenerationResponse<T> {
     if (!hasValue) {
       throw StateError(
         'The model called tools instead of replying. Read toolCalls, send '
-        'the results back, or use SeiseiClient.runTools.',
+        'the results back, or use SeiseiClient.run.',
       );
     }
     return _value as T;

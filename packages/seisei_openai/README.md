@@ -176,7 +176,7 @@ back on `GenerationResponse.toolCalls` and on the terminal stream chunk's
 only calls tools, `hasValue` is `false` and the decoder does not run.
 
 Send results back as `GenerationMessage.toolResult(...)` messages, or let
-`SeiseiClient.runTools` run the whole loop with your handlers.
+`SeiseiClient.run` run the whole loop with typed tools.
 
 ## Local smoke check
 
