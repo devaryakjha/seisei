@@ -940,6 +940,17 @@ void main() {
         ),
       );
     });
+
+    test('should fail a stream on an unknown event type', () async {
+      install((requestId, _) {
+        events.success({'requestId': requestId, 'type': 'progress'});
+      });
+
+      await expectLater(
+        backend().stream(request).toList(),
+        throwsA(isA<DecodeException>()),
+      );
+    });
   });
 
   test(

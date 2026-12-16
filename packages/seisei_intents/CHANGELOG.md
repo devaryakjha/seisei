@@ -6,6 +6,11 @@ changes listed under it too.
 - Raise the Flutter lower bound to `3.35.0`, the oldest release that ships
   the Dart `3.9` the package needs; CI now tests that minimum.
   ([#34](https://github.com/devaryakjha/seisei/issues/34))
+- **Breaking:** `AppActionDefinition.fromJson` throws a `DecodeException`
+  for an unknown `exposure` instead of widening it to `toolAndPlatform`; a
+  missing `exposure` still means `toolAndPlatform`.
+  `AppEntityQueryInvocation.fromJson` throws a `DecodeException` instead of
+  an `ArgumentError` for an unknown `mode`.
 - Add `AppActionBridge.toolDefinitions()` and `toolHandlers()`, which turn
   tool-callable app actions into tools and `SeiseiClient.runTools`
   handlers. ([#25](https://github.com/devaryakjha/seisei/issues/25))

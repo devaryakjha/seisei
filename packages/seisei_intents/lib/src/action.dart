@@ -21,12 +21,20 @@ extension _AppActionExposureWire on AppActionExposure {
     };
   }
 
+  /// Decodes [value]. A missing value means the documented default,
+  /// [AppActionExposure.toolAndPlatform]; an unknown one throws a
+  /// [DecodeException] rather than widening the exposure.
   static AppActionExposure fromWireName(Object? value) {
     return switch (value) {
+      null => AppActionExposure.toolAndPlatform,
       'toolOnly' => AppActionExposure.toolOnly,
       'platformOnly' => AppActionExposure.platformOnly,
       'toolAndPlatform' => AppActionExposure.toolAndPlatform,
-      _ => AppActionExposure.toolAndPlatform,
+      _ => throw DecodeException(
+        'Unknown app action exposure "$value". Expected toolOnly, '
+        'platformOnly, or toolAndPlatform.',
+        source: value,
+      ),
     };
   }
 }
@@ -62,6 +70,9 @@ final class AppActionDefinition {
   }
 
   /// Creates an app action definition from JSON-compatible data.
+  ///
+  /// A missing `exposure` defaults to [AppActionExposure.toolAndPlatform].
+  /// Throws a [DecodeException] for an unknown `exposure`.
   factory AppActionDefinition.fromJson(Map<String, Object?> json) {
     return AppActionDefinition(
       id: json['id']! as String,
@@ -227,15 +238,16 @@ extension _AppEntityQueryModeWire on AppEntityQueryMode {
     };
   }
 
+  /// Decodes [value]. A missing or unknown mode throws a [DecodeException].
   static AppEntityQueryMode fromWireName(Object? value) {
     return switch (value) {
       'identifiers' => AppEntityQueryMode.identifiers,
       'suggested' => AppEntityQueryMode.suggested,
       'search' => AppEntityQueryMode.search,
-      _ => throw ArgumentError.value(
-        value,
-        'mode',
-        'Expected identifiers, suggested, or search.',
+      _ => throw DecodeException(
+        'Unknown app entity query mode "$value". Expected identifiers, '
+        'suggested, or search.',
+        source: value,
       ),
     };
   }
@@ -253,6 +265,8 @@ final class AppEntityQueryInvocation {
   });
 
   /// Creates an entity query invocation from JSON-compatible data.
+  ///
+  /// Throws a [DecodeException] for a missing or unknown `mode`.
   factory AppEntityQueryInvocation.fromJson(Map<String, Object?> json) {
     return AppEntityQueryInvocation(
       entityTypeId: (json['entityTypeId'] ?? json['entityTypeID'])! as String,

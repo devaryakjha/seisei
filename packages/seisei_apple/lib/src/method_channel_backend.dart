@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:seisei/seisei.dart';
 
 import 'package:seisei_apple/src/backend.dart';
 
@@ -175,6 +176,16 @@ final class MethodChannelAppleFoundationModelsBackend
           error: PlatformException(
             code: '${event['code'] ?? 'generation_failed'}',
             message: event['message'] as String?,
+          ),
+        );
+      default:
+        // An unknown event type means the plugin and this backend disagree
+        // on the wire format, so the stream fails instead of hanging.
+        _finish(
+          requestId,
+          error: DecodeException(
+            'Unknown native stream event type "${event['type']}".',
+            source: event,
           ),
         );
     }
