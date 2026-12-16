@@ -17,6 +17,9 @@ packages for typed AI contracts in Flutter apps:
   `dart run build_runner build` in that package after changing the generator
   or the fixtures, and the golden test fails until they match
 - `packages/seisei_apple`: Apple Foundation Models provider (Flutter plugin)
+- `packages/seisei_android`: Gemini Nano provider and backend interface
+  (pure Dart); `packages/seisei_android_flutter` is its Android plugin (ML
+  Kit GenAI Prompt API, Kotlin)
 - `packages/seisei_intents`: app-action contracts, App Intent codegen, and the
   Flutter App Intents runtime bridge (Flutter plugin; `lib/codegen.dart` stays
   Flutter-free for the `generate_apple_intents` CLI)

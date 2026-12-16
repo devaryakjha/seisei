@@ -1,0 +1,27 @@
+name: seisei_android_flutter
+description: Flutter plugin that runs the seisei_android Gemini Nano provider on Android through the ML Kit GenAI Prompt API.
+version: 0.3.0-dev.0
+repository: https://github.com/devaryakjha/seisei
+issue_tracker: https://github.com/devaryakjha/seisei/issues
+topics:
+  - ai
+  - android
+  - gemini-nano
+  - on-device
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  seisei_android: ^0.3.0-dev.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.jha.seisei.android
+        pluginClass: SeiseiAndroidPlugin
