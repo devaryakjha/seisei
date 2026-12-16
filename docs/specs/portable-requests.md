@@ -45,8 +45,8 @@ limit are best effort and need no capability.
   an `assistant` message that repeats the calls.
 - `SeiseiClient.run(request, tools:, approve:, maxSteps:)` runs the loop as
   a `Run`. See [runs.md](runs.md).
-- `seisei_intents` turns tool-callable app actions into tool definitions and
-  handlers with `AppActionBridge.toolDefinitions()` and `toolHandlers()`.
+- `seisei_intents` turns tool-callable app actions into typed `Tool`s with `AppActionBridge.tools()`; each carries the action's
+  `effect`.
 
 ## Router
 

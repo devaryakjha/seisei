@@ -6,6 +6,8 @@ const _pureDartPackages = [
   'seisei',
   'seisei_test',
   'seisei_openai',
+  'seisei_anthropic',
+  'seisei_android',
   'seisei_apple',
   'seisei_intents',
   'seisei_generator',

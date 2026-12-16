@@ -25,13 +25,7 @@ void main() {
     },
   );
 
-  test('should expose only tool-callable actions as tools', () async {
-    final tools = await bridge.toolDefinitions();
-
-    expect(tools.map((tool) => tool.name), ['create_note']);
-  });
-
-  test('should run app actions in the client tool loop', () async {
+  test('should run tool-callable app actions in a run', () async {
     final provider = ScriptedProvider(
       id: 'scripted',
       replies: const [
@@ -41,17 +35,19 @@ void main() {
         ScriptedReply.value('Created.'),
       ],
     );
+    final tools = await bridge.tools();
 
-    final response = await SeiseiClient(provider: provider).runTools(
+    final run = SeiseiClient(provider: provider).run(
       GenerationRequest<String>(
         prompt: 'Remind me to buy milk.',
         decode: (raw) => raw! as String,
-        tools: await bridge.toolDefinitions(),
       ),
-      handlers: await bridge.toolHandlers(),
+      tools: tools,
+      approve: ApprovalPolicy.allowAll,
     );
 
-    expect(response.value, 'Created.');
+    expect(tools.map((tool) => tool.name), ['create_note']);
+    expect(await run.result, 'Created.');
     expect(
       provider.requests.last.messages.last.toolResult?.content,
       {'created': 'Milk'},

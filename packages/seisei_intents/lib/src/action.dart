@@ -48,6 +48,7 @@ final class AppActionDefinition {
     required this.description,
     this.parameters = const {},
     this.exposure = AppActionExposure.toolAndPlatform,
+    this.effect = Effect.write,
     this.metadata = const {},
   });
 
@@ -57,6 +58,7 @@ final class AppActionDefinition {
     String? id,
     String? title,
     AppActionExposure exposure = AppActionExposure.toolOnly,
+    Effect effect = Effect.write,
     Map<String, Object?> metadata = const {},
   }) {
     return AppActionDefinition(
@@ -65,14 +67,17 @@ final class AppActionDefinition {
       description: tool.description,
       parameters: tool.parameters,
       exposure: exposure,
+      effect: effect,
       metadata: metadata,
     );
   }
 
   /// Creates an app action definition from JSON-compatible data.
   ///
-  /// A missing `exposure` defaults to [AppActionExposure.toolAndPlatform].
-  /// Throws a [DecodeException] for an unknown `exposure`.
+  /// A missing `exposure` defaults to [AppActionExposure.toolAndPlatform],
+  /// and a missing `effect` to [Effect.write], the safe default for an
+  /// action the model may call. Throws a [DecodeException] for an unknown
+  /// `exposure` or `effect`.
   factory AppActionDefinition.fromJson(Map<String, Object?> json) {
     return AppActionDefinition(
       id: json['id']! as String,
@@ -81,6 +86,7 @@ final class AppActionDefinition {
       parameters: (json['parameters'] as Map? ?? const {})
           .cast<String, Object?>(),
       exposure: _AppActionExposureWire.fromWireName(json['exposure']),
+      effect: _effectFromWire(json['effect']),
       metadata: (json['metadata'] as Map? ?? const {}).cast<String, Object?>(),
     );
   }
@@ -99,6 +105,10 @@ final class AppActionDefinition {
 
   /// Action exposure policy.
   final AppActionExposure exposure;
+
+  /// What running the action does, which decides whether a run asks for
+  /// approval before the model may call it.
+  final Effect effect;
 
   /// Host-platform metadata such as symbols, phrases, or grouping hints.
   final Map<String, Object?> metadata;
@@ -120,9 +130,21 @@ final class AppActionDefinition {
       'description': description,
       'parameters': parameters,
       'exposure': exposure.wireName,
+      'effect': effect.name,
       'metadata': metadata,
     };
   }
+}
+
+Effect _effectFromWire(Object? value) {
+  if (value == null) return Effect.write;
+  for (final effect in Effect.values) {
+    if (effect.name == value) return effect;
+  }
+  throw DecodeException(
+    'Unknown app action effect "$value". Expected read, write, or external.',
+    source: value,
+  );
 }
 
 /// Invocation of a host-app action.

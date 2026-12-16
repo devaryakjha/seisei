@@ -1,3 +1,11 @@
+## Unreleased
+
+- **Breaking:** `AppActionBridge.toolDefinitions()` and `toolHandlers()` are
+  replaced by `tools()`, which returns typed Seisei `Tool`s for
+  `SeiseiClient.run`.
+- Add `AppActionDefinition.effect`. A missing `effect` on the wire means
+  `write`; an unknown one fails decoding.
+
 ## 0.3.0-dev.0
 
 `0.2.0-dev.0` was never published, so this is the first release with the

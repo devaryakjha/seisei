@@ -46,17 +46,54 @@ final class Tool<I, O> {
   Tool({
     required this.name,
     required this.description,
-    required this.input,
+    required ObjectSchema this.input,
     required I Function(Map<String, Object?> json) decode,
     required this.effect,
     required FutureOr<O> Function(I input) handler,
     Object? Function(O output)? encode,
   }) : _decode = decode,
        _handler = handler,
-       _encode = encode {
+       _encode = encode,
+       _parameters = encodeJsonSchema(input) {
     if (name.trim().isEmpty) {
       throw ArgumentError.value(name, 'name', 'Must not be blank.');
     }
+  }
+
+  Tool._json({
+    required this.name,
+    required this.description,
+    required Map<String, Object?> parameters,
+    required this.effect,
+    required FutureOr<O> Function(I input) handler,
+    required I Function(Map<String, Object?> json) decode,
+  }) : input = null,
+       _parameters = parameters,
+       _decode = decode,
+       _handler = handler,
+       _encode = null;
+
+  /// A tool whose arguments are described by a raw JSON Schema [parameters]
+  /// map and passed to [handler] as decoded JSON.
+  ///
+  /// Seisei does not validate the arguments, so [handler] must. Prefer the
+  /// typed constructor; this is for schemas that come from elsewhere, such
+  /// as app actions declared by the host platform.
+  static Tool<Map<String, Object?>, Object?> json({
+    required String name,
+    required String description,
+    required Effect effect,
+    required FutureOr<Object?> Function(Map<String, Object?> arguments) handler,
+    Map<String, Object?> parameters = const {},
+  }) {
+    return Tool._json(
+      name: name,
+      description: description,
+      parameters: parameters,
+      effect: effect,
+      handler: handler,
+      decode: (json) => json,
+    );
   }
 
   /// Stable tool name, unique within a run.
@@ -65,8 +102,9 @@ final class Tool<I, O> {
   /// What the tool does, written for the model.
   final String description;
 
-  /// Shape of the arguments the model must send.
-  final ObjectSchema input;
+  /// Shape of the arguments the model must send, or `null` for a [Tool.json]
+  /// tool.
+  final ObjectSchema? input;
 
   /// What running the tool can do. Approval policies decide on this.
   final Effect effect;
@@ -74,12 +112,13 @@ final class Tool<I, O> {
   final I Function(Map<String, Object?> json) _decode;
   final FutureOr<O> Function(I input) _handler;
   final Object? Function(O output)? _encode;
+  final Map<String, Object?> _parameters;
 
   /// The provider-neutral definition sent to the model.
   ToolDefinition get definition => ToolDefinition(
     name: name,
     description: description,
-    parameters: encodeJsonSchema(input),
+    parameters: _parameters,
   );
 
   /// Validates and decodes [call]'s arguments, runs the handler and returns
@@ -88,7 +127,7 @@ final class Tool<I, O> {
   /// Never throws for bad arguments or a failing handler: both come back as
   /// a [ToolResult] with [ToolResult.isError] set.
   Future<ToolResult> invoke(ToolCall call) async {
-    final errors = input.validate(call.arguments);
+    final errors = input?.validate(call.arguments) ?? const [];
     if (errors.isNotEmpty) {
       return ToolResult(
         callId: call.id,
