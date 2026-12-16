@@ -162,11 +162,9 @@ packages/seisei_intents_flutter
 packages/discontinued/seisei_schema
 packages/discontinued/seisei_router
 packages/discontinued/seisei_flutter_intents
+packages/seisei_tagflow
 packages/discontinued/seisei_ui
 ```
-
-`seisei_tagflow` is left out until `tagflow` is on pub.dev: it depends on
-tagflow by git, which pub.dev refuses, so it is `publish_to: none` for now.
 
 The released packages are published under the verified publisher `jha.sh`.
 Keep new publishable packages aligned with that publisher unless the release

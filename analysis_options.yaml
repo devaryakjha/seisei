@@ -7,3 +7,7 @@ analyzer:
     - "packages/discontinued/seisei_flutter/**"
   errors:
     invalid_annotation_target: ignore
+    # During the rebuild, packages depend on kiso and tagflow through git and
+    # are published only at release milestones, after switching back to
+    # versions. Remove this then.
+    invalid_dependency: ignore

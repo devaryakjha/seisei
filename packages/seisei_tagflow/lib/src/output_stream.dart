@@ -1,31 +1,8 @@
 import 'dart:async';
 
-import 'package:meta/meta.dart';
 import 'package:seisei/seisei.dart';
 import 'package:seisei_tagflow/src/output.dart';
 import 'package:tagflow/tagflow.dart';
-
-/// One update published by [TagflowOutputStream.updates].
-@immutable
-final class TagflowOutputUpdate {
-  /// Creates an update.
-  const TagflowOutputUpdate({
-    required this.document,
-    required this.patch,
-    required this.isClosed,
-  });
-
-  /// The document after this update.
-  final TagflowDocument document;
-
-  /// The patch that turned the previous document into [document]. Blocks it
-  /// does not touch are the same instances as before.
-  final DocumentPatch patch;
-
-  /// Whether this is the final update, published by
-  /// [TagflowOutputStream.close].
-  final bool isClosed;
-}
 
 /// Builds a [TagflowDocument] from structured output that streams in as
 /// value patches, such as a run's [OutputPatch] events for a
@@ -35,7 +12,7 @@ final class TagflowOutputUpdate {
 /// The longest run of leading blocks that each match the block schema is
 /// decoded with ids from their position, so a block keeps its id while its
 /// text grows, and the result passes through [policy]. [updates] publishes
-/// one [TagflowOutputUpdate] per change, with top-level [BlockOp]s diffed by
+/// one [DocumentUpdate] per change, with top-level [BlockOp]s diffed by
 /// id, the same shape as tagflow's `MarkdownStream`.
 final class TagflowOutputStream {
   /// Creates an empty stream that applies [policy].
@@ -44,8 +21,9 @@ final class TagflowOutputStream {
   /// The policy applied to every document this stream publishes.
   final ContentPolicy policy;
 
-  final StreamController<TagflowOutputUpdate> _updates =
-      StreamController.broadcast(sync: true);
+  final StreamController<DocumentUpdate> _updates = StreamController.broadcast(
+    sync: true,
+  );
 
   Object? _json = const <String, Object?>{};
   TagflowDocument _document = TagflowDocument.empty();
@@ -62,7 +40,7 @@ final class TagflowOutputStream {
 
   /// One event per change of [document]. Done after the final update from
   /// [close].
-  Stream<TagflowOutputUpdate> get updates => _updates.stream;
+  Stream<DocumentUpdate> get updates => _updates.stream;
 
   /// Applies [ops] to the output so far and updates [document].
   ///
@@ -100,7 +78,7 @@ final class TagflowOutputStream {
     final next = policy.apply(TagflowDocument(blocks: _completeBlocks()));
     final patch = DocumentPatch(
       baseRevision: _document.revision,
-      ops: _diff(_document.blocks, next.blocks),
+      ops: diffBlocks(_document.blocks, next.blocks),
     );
     if (patch.ops.isEmpty && !force) return;
     final applied = _document.apply(patch);
@@ -108,7 +86,7 @@ final class TagflowOutputStream {
     if (!applied.isAccepted) throw StateError('Rejected patch: $applied');
     _document = applied.value!;
     _updates.add(
-      TagflowOutputUpdate(document: _document, patch: patch, isClosed: _closed),
+      DocumentUpdate(document: _document, patch: patch, isClosed: _closed),
     );
   }
 
@@ -158,28 +136,4 @@ extension RunTagflowOutput<T> on Run<T> {
     unawaited(feed());
     return stream;
   }
-}
-
-/// The ops that turn the top-level [previous] blocks into [next]: removes,
-/// in-place replaces and inserts after the preceding block, since streamed
-/// output never reorders blocks.
-List<BlockOp> _diff(List<Block> previous, List<Block> next) {
-  final before = {for (final block in previous) block.id: block};
-  final nextIds = {for (final block in next) block.id};
-  final ops = <BlockOp>[
-    for (final block in previous)
-      if (!nextIds.contains(block.id)) BlockOp.remove(block.id),
-  ];
-  String? preceding;
-  for (final block in next) {
-    final old = before[block.id];
-    if (old == null) {
-      final at = preceding == null ? Place.start() : Place.after(preceding);
-      ops.add(BlockOp.insert([block], at: at));
-    } else if (old != block) {
-      ops.add(BlockOp.replace(block.id, block));
-    }
-    preceding = block.id;
-  }
-  return ops;
 }

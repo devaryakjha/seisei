@@ -27,12 +27,17 @@ workspace:
 dev_dependencies:
   very_good_analysis: ^10.2.0
 
-# tagflow is not on pub.dev yet, so seisei_tagflow and the chat example take
-# it from git. tagflow_flutter asks for a hosted tagflow; this keeps the
-# whole workspace on the same git commit. Drop it once tagflow is published.
+# During the rebuild the Canvas stack depends on itself through git: kiso
+# from `main`, tagflow from `rebuild`. tagflow and tagflow_flutter ask for
+# hosted kiso and tagflow, so these overrides keep one source of each.
+# Switch back to version numbers in one pass at a release milestone.
 dependency_overrides:
+  kiso:
+    git:
+      url: https://github.com/karyalabs/kiso.git
+      ref: main
   tagflow:
     git:
       url: https://github.com/karyalabs/tagflow.git
       path: packages/tagflow
-      ref: 2b407dde9c457fd10cf52c39497f00b7aa6577c1
+      ref: rebuild

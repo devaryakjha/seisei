@@ -32,8 +32,7 @@ packages for typed AI contracts in Flutter apps:
 - `packages/seisei_tagflow`: model output as tagflow documents (pure
   Dart): `run.markdownDocument()`, `TagflowOutput` (block schema, request,
   decode under a `ContentPolicy`) and `TagflowOutputStream` for streamed
-  structured output. Depends on `tagflow` by git, so it is
-  `publish_to: none` until tagflow is on pub.dev
+  structured output
 - `packages/seisei_apple_intents`: `SeiseiAppleIntents` Swift package
 - `packages/discontinued/*`: final releases of the retired `seisei_schema`,
   `seisei_router`, `seisei_flutter_intents` and `seisei_ui` packages, and the
@@ -82,21 +81,20 @@ CI gates.
 
 - Keep core packages provider-neutral. Apple, Flutter runtime, and renderer
   code belongs in the optional packages.
-- `seisei` depends on `kiso` from pub.dev. To work against a local kiso
-  checkout, put a git-ignored `pubspec_overrides.yaml` at the repo root that
-  overrides `kiso` with a path (the same file can override `tagflow`). Other
-  packages
-  use kiso types through `package:seisei/seisei.dart`. Model output that
-  fails its schema is a `SeiseiException` (`decodeFailed`); wire and log
-  decoding throws kiso's `DecodeException`.
+- During the rebuild, the Canvas stack depends on itself through git, not
+  pub.dev: `kiso` from its `main` branch, `tagflow` and `tagflow_flutter`
+  from tagflow's `rebuild` branch. The root `pubspec.yaml` overrides `kiso`
+  and `tagflow` to the same git sources, because tagflow's packages ask for
+  hosted versions. `flutter pub upgrade` picks up merged changes. Packages
+  are published only at release milestones, after switching every git
+  dependency back to a version in one pass. To work against local
+  checkouts, put a git-ignored `pubspec_overrides.yaml` at the repo root
+  that overrides them with paths.
+- Other packages use kiso types through `package:seisei/seisei.dart`. Model
+  output that fails its schema is a `SeiseiException` (`decodeFailed`);
+  wire and log decoding throws kiso's `DecodeException`.
 - Only `seisei_tagflow` and the chat example may depend on `tagflow` (and
-  only the chat example on `tagflow_flutter`). Both come from git
-  (karyalabs/tagflow, pinned to a commit) until tagflow is on pub.dev, and
-  the root `pubspec.yaml` overrides `tagflow` to that commit because
-  `tagflow_flutter` asks for a hosted one. Bump the commit in all three
-  places together. To work against a local tagflow checkout, put a
-  git-ignored `pubspec_overrides.yaml` at the repo root that overrides
-  `tagflow` (and `tagflow_flutter`) with a path.
+  only the chat example on `tagflow_flutter`).
 - `seisei` stays free of Flutter and renderer dependencies. So do
   `seisei_test`, `seisei_openai`, `seisei_apple`, `seisei_intents`,
   `seisei_generator` and `seisei_tagflow`; `tool/check_pure_dart.dart` (run by `validate.dart`)

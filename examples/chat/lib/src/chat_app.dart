@@ -244,7 +244,10 @@ class _MessageTile extends StatelessWidget {
         final AnswerMessage answer => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TagflowView(document: answer.markdown.document),
+            TagflowStreamView(
+              updates: answer.markdown.updates,
+              initial: answer.markdown.document,
+            ),
             if (answer.error case final error?)
               Text(error, style: TextStyle(color: colors.error)),
           ],

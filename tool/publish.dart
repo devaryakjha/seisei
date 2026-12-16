@@ -80,9 +80,7 @@ Future<void> main(List<String> args) async {
 /// Packages published from this repository, relative to `packages/`.
 ///
 /// The packages in `discontinued/` keep their final version and are not part
-/// of the lockstep version check. `seisei_tagflow` joins this list once
-/// `tagflow` is on pub.dev; until then it depends on tagflow by git and is
-/// `publish_to: none`.
+/// of the lockstep version check.
 const publishedPackagePaths = [
   'seisei',
   'seisei_test',
@@ -93,6 +91,7 @@ const publishedPackagePaths = [
   'seisei_intents_flutter',
   'seisei_openai',
   'seisei_anthropic',
+  'seisei_tagflow',
   'discontinued/seisei_schema',
   'discontinued/seisei_router',
   'discontinued/seisei_flutter_intents',
