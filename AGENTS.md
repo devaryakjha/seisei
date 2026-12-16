@@ -20,6 +20,9 @@ packages for typed AI contracts in Flutter apps:
 - `packages/seisei_apple_flutter`: the iOS/macOS Flutter plugin and
   method-channel backend for `seisei_apple`, with the `SeiseiAppleCore`
   Swift package in `darwin/seisei_apple_flutter`
+- `packages/seisei_android`: Gemini Nano provider and backend interface
+  (pure Dart); `packages/seisei_android_flutter` is its Android plugin (ML
+  Kit GenAI Prompt API, Kotlin)
 - `packages/seisei_intents`: app-action contracts, tool mapping and App Intent
   codegen, including the `generate_apple_intents` CLI (pure Dart)
 - `packages/seisei_intents_flutter`: the Flutter App Intents runtime bridge

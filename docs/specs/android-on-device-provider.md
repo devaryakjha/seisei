@@ -1,6 +1,12 @@
 # Android On-Device Provider Spec
 
-Status: proposal for the 0.1.0 cycle. Spec only, no code ships in 0.1.0.
+Status: implemented in 0.3.0-dev.0 as `seisei_android` (pure Dart provider
+and backend interface) plus `seisei_android_flutter` (plugin on
+`com.google.mlkit:genai-prompt:1.0.0`, re-checked 2026-12-16). Differences
+from the sketch below: instructions are folded into the prompt instead of a
+`SystemInstruction` (that needs nano-v3+), streams validate the structured
+reply at the end without a retry or `partialValue`, and there is no
+`countTokens` yet. Not yet run on a device.
 
 ## Objective
 
