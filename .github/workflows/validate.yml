@@ -75,7 +75,7 @@ jobs:
       - name: Analyze and test
         run: |
           set -e
-          for package in seisei seisei_test seisei_openai seisei_apple seisei_intents; do
+          for package in seisei seisei_test seisei_openai seisei_anthropic seisei_apple seisei_intents; do
             (cd "packages/$package" && dart analyze . && dart test)
           done
           for package in seisei_apple_flutter seisei_intents_flutter seisei_flutter; do
