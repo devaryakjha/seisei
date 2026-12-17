@@ -25,6 +25,7 @@ final class _FakeOpenAi {
   String grantedScope = ChatGptAccount.scopes.join(' ');
   int expiresIn = 3600;
   bool refuseRefresh = false;
+  bool refuseCode = false;
   var _issued = 0;
   String? _nonce;
 
@@ -75,6 +76,17 @@ final class _FakeOpenAi {
           await utf8.decoder.bind(request).join(),
         );
         tokenForms.add(form);
+        if (form['grant_type'] == 'authorization_code' && refuseCode) {
+          response
+            ..statusCode = 400
+            ..write(
+              jsonEncode({
+                'error': 'invalid_grant',
+                'error_description': 'Code expired.',
+              }),
+            );
+          break;
+        }
         if (form['grant_type'] == 'refresh_token' && refuseRefresh) {
           response
             ..statusCode = 400
@@ -177,6 +189,27 @@ void main() {
       expect(query['ext_agent_host_id'], hostId);
     },
   );
+
+  test('should keep the issued client when the exchange fails', () async {
+    openAi.refuseCode = true;
+    final signedIn = account();
+
+    await expectLater(
+      signedIn.signIn(openBrowser: browser),
+      throwsA(
+        isA<ChatGptAuthException>()
+            .having((e) => e.code, 'code', ChatGptAuthErrorCode.rejected)
+            .having((e) => e.message, 'message', contains('Code expired.')),
+      ),
+    );
+    openAi.refuseCode = false;
+    await signedIn.signIn(openBrowser: browser);
+
+    final query = openAi.lastAuthorize!.queryParameters;
+    expect(query['client_id'], 'oaiapp_1');
+    expect(query.containsKey('agent_name_hint'), isFalse);
+    expect(openAi.tokenForms.last['client_id'], 'oaiapp_1');
+  });
 
   test('should refuse a sign-in that did not grant plan usage', () async {
     openAi.grantedScope = 'openid profile email offline_access';
