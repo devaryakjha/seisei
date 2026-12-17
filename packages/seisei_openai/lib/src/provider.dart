@@ -8,6 +8,7 @@ import 'package:seisei_openai/src/completion.dart';
 import 'package:seisei_openai/src/json_schema.dart';
 import 'package:seisei_openai/src/partial_json.dart';
 import 'package:seisei_openai/src/retry.dart';
+import 'package:seisei_openai/src/sse.dart';
 
 /// Seisei provider for OpenAI-compatible chat completions endpoints.
 ///
@@ -322,7 +323,7 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
     final parser = schema == null ? null : PartialJsonParser();
     Object? previousSnapshot;
 
-    await for (final data in _serverSentData(
+    await for (final data in serverSentData(
       response.stream,
       onError: (error) => abort.isAborted
           ? abort.exception
@@ -825,39 +826,6 @@ final class OpenAiCompatibleProvider implements SeiseiProvider {
       'Could not reach the OpenAI-compatible endpoint at $chatCompletionsUrl.',
       source: error,
     );
-  }
-}
-
-/// Splits a `text/event-stream` body into the `data` of each event.
-///
-/// Transport errors are passed to [onError] and the result is thrown.
-Stream<String> _serverSentData(
-  Stream<List<int>> bytes, {
-  required SeiseiException Function(Object error) onError,
-}) async* {
-  final data = <String>[];
-  final lines = bytes
-      .transform(utf8.decoder)
-      .transform(const LineSplitter())
-      .handleError(
-        (Object error) => throw onError(error),
-        test: (error) => error is! SeiseiException,
-      );
-  await for (final line in lines) {
-    if (line.isEmpty) {
-      if (data.isNotEmpty) {
-        yield data.join('\n');
-        data.clear();
-      }
-      continue;
-    }
-    if (line.startsWith('data:')) {
-      final value = line.substring(5);
-      data.add(value.startsWith(' ') ? value.substring(1) : value);
-    }
-  }
-  if (data.isNotEmpty) {
-    yield data.join('\n');
   }
 }
 
