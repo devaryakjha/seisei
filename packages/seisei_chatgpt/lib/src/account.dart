@@ -12,8 +12,12 @@ import 'package:seisei_openai/seisei_openai.dart';
 
 /// Why signing in with ChatGPT failed.
 enum ChatGptAuthErrorCode {
-  /// The person declined, or OpenAI refused the request.
+  /// The person declined on OpenAI's page.
   denied,
+
+  /// OpenAI refused the request; [ChatGptAuthException.message] has its
+  /// reason.
+  rejected,
 
   /// The person signed in but did not let the app use their ChatGPT plan.
   planNotGranted,
@@ -153,6 +157,7 @@ final class ChatGptAccount {
 
   static const _credentialsKey = 'seisei_chatgpt.credentials';
   static const _hostIdKey = 'seisei_chatgpt.host_id';
+  static const _clientIdKey = 'seisei_chatgpt.client_id';
   static const _callbackPath = '/auth/callback';
 
   /// Where the sign-in is saved.
@@ -208,7 +213,10 @@ final class ChatGptAccount {
     CancellationToken? cancellation,
   }) async {
     final hostId = await _hostId();
-    final previous = _credentials;
+    // The client id OpenAI issued at registration. It is saved as soon as
+    // the callback brings it, so a sign-in that fails later never registers
+    // the same host twice.
+    final issued = _credentials?.clientId ?? await store.read(_clientIdKey);
     final verifier = _randomUrlSafe(48);
     final state = _randomUrlSafe(24);
     final nonce = _randomUrlSafe(24);
@@ -222,8 +230,8 @@ final class ChatGptAccount {
     try {
       final url = endpoints.authorize.replace(
         queryParameters: {
-          'client_id': previous?.clientId ?? 'dynamic_agent_client',
-          if (previous == null) 'agent_name_hint': appName,
+          'client_id': issued ?? 'dynamic_agent_client',
+          if (issued == null) 'agent_name_hint': appName,
           'ext_agent_host_id': hostId,
           'response_type': 'code',
           'redirect_uri': '$redirectUri',
@@ -242,8 +250,15 @@ final class ChatGptAccount {
       final params = await _withLimits(callback, timeLimit, cancellation);
       if (closeBrowser != null) await closeBrowser();
 
-      final clientId =
-          params['client_id'] ?? previous?.clientId ?? 'dynamic_agent_client';
+      final clientId = params['client_id'] ?? issued;
+      if (clientId == null) {
+        throw ChatGptAuthException(
+          ChatGptAuthErrorCode.invalidResponse,
+          'OpenAI did not issue a client id, so registration is incomplete.',
+          source: params,
+        );
+      }
+      if (clientId != issued) await store.write(_clientIdKey, clientId);
       final tokens = await _tokenRequest({
         'grant_type': 'authorization_code',
         'client_id': clientId,
@@ -406,7 +421,7 @@ final class ChatGptAccount {
         'resource': '${endpoints.api}',
       });
     } on ChatGptAuthException catch (error) {
-      if (error.code == ChatGptAuthErrorCode.denied) {
+      if (error.code == ChatGptAuthErrorCode.rejected) {
         await _forget();
         throw ChatGptAuthException(
           ChatGptAuthErrorCode.signedOut,
@@ -438,13 +453,12 @@ final class ChatGptAccount {
       body = null;
     }
     if (response.statusCode != 200 || body is! Map) {
-      final error = body is Map ? body['error'] : null;
       throw ChatGptAuthException(
         response.statusCode >= 400 && response.statusCode < 500
-            ? ChatGptAuthErrorCode.denied
+            ? ChatGptAuthErrorCode.rejected
             : ChatGptAuthErrorCode.invalidResponse,
-        'The token endpoint returned HTTP ${response.statusCode}'
-        '${error == null ? '' : ': $error'}.',
+        'OpenAI refused the token request (HTTP ${response.statusCode})'
+        '${_reason(body)}.',
         source: response.body,
       );
     }
@@ -538,8 +552,11 @@ final class ChatGptAccount {
       await request.response.close();
       if (error != null) {
         throw ChatGptAuthException(
-          ChatGptAuthErrorCode.denied,
-          params['error_description'] ?? error,
+          error == 'access_denied'
+              ? ChatGptAuthErrorCode.denied
+              : ChatGptAuthErrorCode.rejected,
+          'OpenAI returned $error'
+          '${_reason({'error_description': ?params['error_description']})}.',
           source: params,
         );
       }
@@ -620,6 +637,17 @@ final class ChatGptAccount {
   static Set<String>? _scopes(Map<String, Object?> tokens) {
     final scope = tokens['scope'];
     return scope is String ? scope.split(' ').toSet() : null;
+  }
+
+  /// `: <description>` from an OAuth error body, or nothing.
+  static String _reason(Object? body) {
+    if (body is! Map) return '';
+    final parts = [
+      for (final key in ['error', 'error_description'])
+        if (body[key] case final Object value) '$value',
+      if (body['error'] case {'message': final Object message}) '$message',
+    ].where((part) => !part.startsWith('{'));
+    return parts.isEmpty ? '' : ': ${parts.join(' - ')}';
   }
 
   static String _string(Map<String, Object?> tokens, String key) {
