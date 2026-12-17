@@ -212,11 +212,47 @@ final class ChatGptAccount {
     Duration timeLimit = const Duration(minutes: 5),
     CancellationToken? cancellation,
   }) async {
+    final registering = await _issuedClientId() == null;
+    try {
+      return await _signInOnce(
+        openBrowser: openBrowser,
+        closeBrowser: closeBrowser,
+        timeLimit: timeLimit,
+        cancellation: cancellation,
+      );
+    } on ChatGptAuthException catch (error) {
+      // OpenAI's guide: when the exchange after a new registration returns
+      // invalid_grant, discard the code and authorize again with the issued
+      // client id. The person is already signed in, so this is quick.
+      final retry =
+          registering &&
+          error.code == ChatGptAuthErrorCode.rejected &&
+          '${error.source}'.contains('invalid_grant') &&
+          await _issuedClientId() != null;
+      if (!retry) rethrow;
+      return _signInOnce(
+        openBrowser: openBrowser,
+        closeBrowser: closeBrowser,
+        timeLimit: timeLimit,
+        cancellation: cancellation,
+      );
+    }
+  }
+
+  /// The client id OpenAI issued at registration, if any. It is saved as
+  /// soon as the callback brings it, so a sign-in that fails later never
+  /// registers the same host twice.
+  Future<String?> _issuedClientId() async =>
+      _credentials?.clientId ?? await store.read(_clientIdKey);
+
+  Future<ChatGptProfile> _signInOnce({
+    required FutureOr<void> Function(Uri url) openBrowser,
+    required FutureOr<void> Function()? closeBrowser,
+    required Duration timeLimit,
+    required CancellationToken? cancellation,
+  }) async {
     final hostId = await _hostId();
-    // The client id OpenAI issued at registration. It is saved as soon as
-    // the callback brings it, so a sign-in that fails later never registers
-    // the same host twice.
-    final issued = _credentials?.clientId ?? await store.read(_clientIdKey);
+    final issued = await _issuedClientId();
     final verifier = _randomUrlSafe(48);
     final state = _randomUrlSafe(24);
     final nonce = _randomUrlSafe(24);

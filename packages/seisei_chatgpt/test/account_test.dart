@@ -26,6 +26,7 @@ final class _FakeOpenAi {
   int expiresIn = 3600;
   bool refuseRefresh = false;
   bool refuseCode = false;
+  int refuseCodeTimes = 0;
   var _issued = 0;
   String? _nonce;
 
@@ -76,7 +77,9 @@ final class _FakeOpenAi {
           await utf8.decoder.bind(request).join(),
         );
         tokenForms.add(form);
-        if (form['grant_type'] == 'authorization_code' && refuseCode) {
+        final refuse = refuseCode || refuseCodeTimes > 0;
+        if (refuseCodeTimes > 0) refuseCodeTimes--;
+        if (form['grant_type'] == 'authorization_code' && refuse) {
           response
             ..statusCode = 400
             ..write(
@@ -210,6 +213,27 @@ void main() {
     expect(query.containsKey('agent_name_hint'), isFalse);
     expect(openAi.tokenForms.last['client_id'], 'oaiapp_1');
   });
+
+  test(
+    'should authorize again when a new registration gets invalid_grant',
+    () async {
+      openAi.refuseCodeTimes = 1;
+      final opened = <Uri>[];
+
+      final profile = await account().signIn(
+        openBrowser: (url) async {
+          opened.add(url);
+          await browser(url);
+        },
+      );
+
+      expect(profile.email, 'arya@example.com');
+      expect(opened.map((url) => url.queryParameters['client_id']), [
+        'dynamic_agent_client',
+        'oaiapp_1',
+      ]);
+    },
+  );
 
   test('should refuse a sign-in that did not grant plan usage', () async {
     openAi.grantedScope = 'openid profile email offline_access';
