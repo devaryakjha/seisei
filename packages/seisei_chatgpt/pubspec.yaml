@@ -1,0 +1,31 @@
+name: seisei_chatgpt
+description: Sign in with ChatGPT for Seisei. A person's ChatGPT plan powers the app through the OpenAI Responses API, with no API key.
+version: 0.3.0-dev.0
+repository: https://github.com/devaryakjha/seisei
+issue_tracker: https://github.com/devaryakjha/seisei/issues
+topics:
+  - ai
+  - dart
+  - openai
+  - oauth
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+resolution: workspace
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  windows:
+
+dependencies:
+  crypto: ^3.0.6
+  http: ^1.5.0
+  meta: ^1.16.0
+  seisei: ^0.3.0-dev.0
+  seisei_openai: ^0.3.0-dev.0
+
+dev_dependencies:
+  test: ^1.26.0

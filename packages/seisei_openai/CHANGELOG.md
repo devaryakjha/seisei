@@ -1,5 +1,12 @@
 ## Unreleased
 
+- `OpenAiResponsesProvider` for the Responses API (`POST /responses`). It
+  streams over the wire, sends `store: false` by default, and supports
+  structured output, function tools and multi-turn input. A
+  `headersProvider` can supply a fresh token per request, which is how
+  `seisei_chatgpt` bills a person's ChatGPT plan. Failures carry an
+  `OpenAiApiError` as their source; the plan's usage limit is a
+  `RateLimitedException` that is never retried.
 - **Breaking:** `OpenAiJsonSchemaEncoder` takes kiso's `ObjectSchema` and
   builds on `toJsonSchema()`. In strict mode it sends `wireSchema` (optional
   fields required and nullable) and checks replies against the new

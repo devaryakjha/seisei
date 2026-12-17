@@ -181,6 +181,23 @@ only calls tools, `hasValue` is `false` and the decoder does not run.
 Send results back as `GenerationMessage.toolResult(...)` messages, or let
 `SeiseiClient.run` run the whole loop with typed tools.
 
+## Responses API
+
+`OpenAiResponsesProvider` talks to `POST /responses` instead of chat
+completions. It always streams over the wire, and sends `store: false`
+unless you set `store`. Stop sequences and seeds are not part of the
+Responses API, so it does not report those capabilities.
+
+```dart
+final provider = OpenAiResponsesProvider(
+  model: 'gpt-5.5',
+  headersProvider: () async => {'authorization': 'Bearer ${await token()}'},
+);
+```
+
+To bill a person's ChatGPT plan instead of an API key, sign them in with
+`package:seisei_chatgpt`, which builds this provider for you.
+
 ## Local smoke check
 
 Tests use a local fake server and never touch the network. To try a real

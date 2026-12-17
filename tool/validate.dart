@@ -21,6 +21,7 @@ Future<void> main(List<String> args) async {
     _Check('$root/packages/seisei_test', ['dart', 'test']),
     _Check('$root/packages/seisei_openai', ['dart', 'test']),
     _Check('$root/packages/seisei_anthropic', ['dart', 'test']),
+    _Check('$root/packages/seisei_chatgpt', ['dart', 'test']),
     _Check('$root/packages/seisei_generator', ['dart', 'test']),
     _Check('$root/packages/seisei_tagflow', ['dart', 'test']),
     _Check('$root/packages/seisei_kata', ['dart', 'test']),

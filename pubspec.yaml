@@ -17,6 +17,7 @@ workspace:
   - packages/seisei_kata
   - packages/seisei_openai
   - packages/seisei_anthropic
+  - packages/seisei_chatgpt
   - packages/seisei_generator
   - packages/discontinued/seisei_schema
   - packages/discontinued/seisei_router
